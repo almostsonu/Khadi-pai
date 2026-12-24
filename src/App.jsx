@@ -1,800 +1,160 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Play, Pause, Check, Copy, Trash2, Mic, Monitor,
-  Link as LinkIcon, X, Plus, Settings
-} from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 
-// 'शिरोरेखा' जैसा हूबहू बड़ा और स्मूद वेवफ़ॉर्म लोगो (पेज रिफ़्रेश पर बाईं से दाईं ओर ड्रॉ होने वाला एनीमेशन)
-const KhadiPaiLogo = ({ large = false, dark = false }) => {
-  const strokeColor = dark ? '#E8EAD6' : '#141A2E';
-  if (large) {
-    return (
-      <div className="w-full flex items-center select-none overflow-hidden py-2">
-        <span
-          className="text-6xl sm:text-8xl md:text-[118px] font-extrabold tracking-tight leading-none flex-shrink-0"
-          style={{ color: strokeColor }}
-        >
-          Khadi-पाई
-        </span>
-        <svg
-          viewBox="0 0 900 120"
-          preserveAspectRatio="none"
-          className="h-16 sm:h-24 md:h-28 flex-1 -ml-1.5 mt-1"
-          fill="none"
-        >
-          <path
-            d="M0 30 L50 30 Q68 30 82 22 T114 34 T148 25 T184 33 T224 27 T268 32 T320 29 T390 31 L900 30"
-            stroke={strokeColor}
-            strokeWidth="7.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shirorekha-wave-draw"
-          />
-        </svg>
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center select-none">
-      <span
-        className="text-xl sm:text-2xl font-extrabold tracking-tight leading-none"
-        style={{ color: strokeColor }}
-      >
-        Khadi-पाई
-      </span>
-      <svg viewBox="0 0 120 32" className="h-7 w-24 -ml-0.5" fill="none">
-        <path
-          d="M0 10 L14 10 Q20 10 25 6 T36 14 T48 7 T62 12 T80 9 L120 10"
-          stroke={strokeColor}
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
-  );
-};
+const FONTS = "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Mukta:wght@400;600&family=Yatra+One&display=swap";
 
-// हिंदी शब्द सुधार इंजन
-const formatHindiText = (text, customDict = []) => {
-  if (!text) return '';
-  let formatted = text;
-  customDict.forEach(({ wrong, right }) => {
-    if (wrong && right) {
-      const regex = new RegExp(wrong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-      formatted = formatted.replace(regex, right);
-    }
-  });
-  return formatted.replace(/\s+([,।?!])/g, '$1').replace(/\.(\s|$)/g, '।$1');
-};
+// फ़ॉन्ट की stylesheet एक ही बार जोड़ें, और आने तक रुकें
+let sheet;
+const loadSheet = () => (sheet = sheet || new Promise((done) => {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = FONTS;
+  link.onload = link.onerror = done;
+  document.head.appendChild(link);
+}));
 
-export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('kp_auth') === 'true');
-  const [username, setUsername] = useState('Khadi-pai');
-  const [password, setPassword] = useState('');
-  const [loginError, setLoginError] = useState('');
-  const [darkMode, setDarkMode] = useState(false);
-  const [lang, setLang] = useState('en');
-
-  const [backendUrl, setBackendUrl] = useState(() => localStorage.getItem('kp_backend') || 'http://127.0.0.1:8000');
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [showTermsModal, setShowTermsModal] = useState(false);
-  const [isEditingText, setIsEditingText] = useState(false);
-
-  const [customTerms, setCustomTerms] = useState(() => {
-    const saved = localStorage.getItem('kp_terms');
-    return saved ? JSON.parse(saved) : [
-      { wrong: 'सरफेसी', right: 'सरफ़ेसी' },
-      { wrong: 'लोक सभा', right: 'लोकसभा' }
-    ];
-  });
-  const [newWrong, setNewWrong] = useState('');
-  const [newRight, setNewRight] = useState('');
-
-  const [title, setTitle] = useState('Lok Sabha LIVE: Parliament Winter Session 2026 LIVE | PM Modi | Amit Shah | लोकसभा LIVE | OM Birla');
-  const [speaker, setSpeaker] = useState('');
-  const [place, setPlace] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [youtubeUrl, setYoutubeUrl] = useState('');
-  const [includeTimes, setIncludeTimes] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  const [segments, setSegments] = useState([
-    {
-      id: 1,
-      time: '00:00',
-      text: 'सर, प्रश्न है कि विधेयक को पूर्वस्थापित करने की अनुमति प्रदान की जाए जो सदस्य इसके पक्ष में हाँ कहें, जो सदस्य विरोध में ना कहें, मेरे विचार में निर्णय हाँ वालों के पक्ष में, हाँ वालों के पक्ष में अनुमति प्रदान की जाती है। माननीय सदस्य अब विधेयक पूर्वस्थापित करें सर, आई इंट्रोड्यूस द बिल अमेंडिंग द... सरफ़ेसी एक्ट 2002 आइटम नंबर 69 सर, आइटम नंबर 69, आई सीक टू मूव फॉर लीव टू इंट्रोड्यूस ए बिल टू प्रोवाइड फॉर प्रिवेंशन ऑफ वायलेंस अगेंस्ट एडवोकेट्स एंड...'
-    }
-  ]);
-
-  const [isRecording, setIsRecording] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(33);
-  const [audioUrl, setAudioUrl] = useState(null);
-  const [isChecking, setIsChecking] = useState(false);
-
-  const audioRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const wsRef = useRef(null);
-  const streamRef = useRef(null);
-  const recordedChunksRef = useRef([]);
-
+// शिरोरेखा: बाएँ से लाइन, फिर नाम, फिर दाएँ से आती लहर जो शांत हो जाती है
+function Hero({ color, accent, font }) {
+  const ref = useRef(null);
   useEffect(() => {
-    if (!isPlaying || audioUrl) return;
-    const timer = setInterval(() => {
-      setCurrentTime((prev) => {
-        if (prev >= duration) {
-          setIsPlaying(false);
-          return 0;
-        }
-        return +(prev + 0.15 * playbackSpeed).toFixed(2);
+    const canvas = ref.current;
+    const ctx = canvas.getContext('2d');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const name = 'खड़ी पाई';
+    let frame, start, W, H, size, x0, x1, base, lineY, thick, alive = true;
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+
+    const setup = () => {
+      const dpr = window.devicePixelRatio || 1;
+      W = canvas.clientWidth;
+      // फ़ॉन्ट कोई भी हो, नाम स्क्रीन की लगभग 62% चौड़ाई ले
+      ctx.font = `400 100px ${font}`;
+      size = Math.min((W * 0.62 * 100) / ctx.measureText(name).width, 300);
+      H = size * 1.55;
+      canvas.style.height = `${H}px`;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `400 ${size}px ${font}`;
+      x0 = W * 0.06;
+      x1 = x0 + ctx.measureText(name).width;
+      base = size * 1.15;
+      // 'पाई' के पिक्सेल से शिरोरेखा की जगह और मोटाई
+      ctx.fillText('पाई', x0, base);
+      const img = ctx.getImageData(0, 0, canvas.width, Math.floor(base * dpr));
+      const rows = Array.from({ length: img.height }, (_, y) => {
+        let n = 0;
+        for (let x = 0; x < img.width; x++) if (img.data[(y * img.width + x) * 4 + 3] > 128) n++;
+        return n;
       });
-    }, 150);
-    return () => clearInterval(timer);
-  }, [isPlaying, duration, playbackSpeed, audioUrl]);
+      const limit = Math.max(...rows) * 0.65;
+      const top = rows.findIndex((n) => n > limit);
+      let end = top;
+      while (rows[end] > limit) end++;
+      thick = (end - top) / dpr;
+      lineY = top / dpr + thick / 2;
+    };
 
-  // हूबहू 'शिरोरेखा' वाले रंग और UI स्टाइल्स
-  const bgMain = darkMode ? 'bg-[#12151E] text-[#E8EAD6]' : 'bg-[#E5E7D6] text-[#141A2E]';
-  const bgInput = darkMode ? 'bg-[#1B202E] border-[#323A4F] text-[#E8EAD6]' : 'bg-[#ECEEE0] border-[#BFC4B0] text-[#141A2E]';
-  const btnPrimary = darkMode ? 'bg-[#E8EAD6] text-[#141A2E] hover:bg-white' : 'bg-[#161D31] text-white hover:bg-[#232D4B]';
-  const btnOutline = darkMode ? 'border-[#3E465E] text-[#E8EAD6] hover:bg-[#252B3D]' : 'border-[#8D9282] text-[#141A2E] hover:bg-[#DCDFC9]';
+    const draw = (now) => {
+      start = start ?? now;
+      const t = still ? 20 : (now - start) / 1000;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = color;
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    if (username.trim() === 'Khadi-pai' && password === 'Jansampark@2026') {
-      setIsLoggedIn(true);
-      localStorage.setItem('kp_auth', 'true');
-      setLoginError('');
-    } else {
-      setLoginError(lang === 'hi' ? 'गलत यूज़रनेम या पासवर्ड!' : 'Invalid Username or Password!');
-    }
-  };
+      ctx.globalAlpha = clamp((t - 0.4) / 0.5);
+      ctx.fillText(name, x0, base);
+      ctx.globalAlpha = 1;
 
-  const formatSeconds = (sec) => {
-    const mins = Math.floor(sec / 60).toString().padStart(2, '0');
-    const secs = Math.floor(sec % 60).toString().padStart(2, '0');
-    return `${mins}:${secs}`;
-  };
+      const grown = W * clamp(t / 0.9);
+      ctx.fillRect(0, lineY - thick / 2, Math.min(grown, x1 - 3), thick);
 
-  const startCapture = async (mode) => {
-    try {
-      setStatusMsg(lang === 'hi' ? 'ऑडियो जोड़ा जा रहा है...' : 'Connecting audio...');
-      const stream = mode === 'tab'
-        ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
-        : await navigator.mediaDevices.getUserMedia({ audio: true });
-
-      const audioTracks = stream.getAudioTracks();
-      if (audioTracks.length === 0) {
-        alert(lang === 'hi' ? 'कृपया "Share tab audio" पर ज़रूर टिक करें!' : 'Please check "Share tab audio"!');
-        stream.getTracks().forEach((t) => t.stop());
-        setStatusMsg('');
-        return;
-      }
-
-      streamRef.current = stream;
-      recordedChunksRef.current = [];
-      const mediaRecorder = new MediaRecorder(new MediaStream(audioTracks), { mimeType: 'audio/webm' });
-      mediaRecorderRef.current = mediaRecorder;
-
-      const wsProtocol = backendUrl.startsWith('https') ? 'wss' : 'ws';
-      const cleanHost = backendUrl.replace(/^https?:\/\//, '');
-      const ws = new WebSocket(`${wsProtocol}://${cleanHost}/ws/transcribe`);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        setIsRecording(true);
-        setStatusMsg(lang === 'hi' ? 'लाइव सुन रहा है (Sarvam AI)...' : 'Listening live...');
-        mediaRecorder.start(1000);
-      };
-
-      ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.transcript) {
-          const cleanText = formatHindiText(data.transcript, customTerms);
-          setSegments((prev) => {
-            const last = prev[prev.length - 1];
-            if (last && !data.is_final) {
-              return [...prev.slice(0, -1), { ...last, text: cleanText }];
-            }
-            return [...prev, { id: Date.now(), time: formatSeconds(prev.length * 15), text: cleanText }];
-          });
+      const from = x1 - 4;
+      if (grown > from) {
+        const span = W - from;
+        const front = 1 - clamp((t - 0.9) / 1.2); // लहर दाएँ से अंदर आती है
+        const energy = t < 2.2 ? 1 : 0.12 + 0.88 * Math.exp(-(t - 2.2) * 0.8);
+        const points = [];
+        for (let x = from; x <= grown; x += 2) {
+          const p = (x - from) / span;
+          const enter = clamp((p - front) * 6);
+          const amp = size * 0.13 * energy * enter * (1 - p * 0.75) * clamp((x - from) / 30);
+          const wave = Math.sin(x * 0.07 + t * 7) * (0.7 + 0.3 * Math.sin(x * 0.019 - t * 3)) + 0.2 * Math.sin(x * 0.31 + t * 11);
+          const half = (thick * (1 - p) ** 4 + 1.2) / 2;
+          points.push([x, lineY + amp * wave, half]);
         }
-      };
-
-      ws.onerror = () => {
-        setStatusMsg(lang === 'hi' ? 'सर्वर कनेक्ट नहीं है (ऊपर Server बटन में लिंक डालें)' : 'Server not connected');
-      };
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          recordedChunksRef.current.push(e.data);
-          if (ws.readyState === WebSocket.OPEN) ws.send(e.data);
-        }
-      };
-
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunksRef.current, { type: 'audio/webm' });
-        setAudioUrl(URL.createObjectURL(blob));
-      };
-
-      audioTracks[0].onended = () => stopCapture();
-    } catch {
-      setStatusMsg('');
-    }
-  };
-
-  const stopCapture = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
-    if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
-    if (wsRef.current) wsRef.current.close();
-    setIsRecording(false);
-    setStatusMsg('');
-  };
-
-  const startYoutubeTranscribe = async () => {
-    if (!youtubeUrl.trim()) return;
-    setIsRecording(true);
-    setStatusMsg(lang === 'hi' ? 'YouTube वीडियो से लाइव आवाज़ निकाली जा रही है...' : 'Extracting YouTube audio...');
-    try {
-      const res = await fetch(`${backendUrl}/api/youtube-transcribe`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: youtubeUrl, terms: customTerms })
-      });
-      const data = await res.json();
-      if (data.title) setTitle(data.title);
-      if (data.transcript) {
-        setSegments([{ id: Date.now(), time: '00:00', text: formatHindiText(data.transcript, customTerms) }]);
+        const shade = ctx.createLinearGradient(from, 0, W, 0);
+        shade.addColorStop(0, color);
+        shade.addColorStop(0.35, accent);
+        shade.addColorStop(1, accent);
+        ctx.fillStyle = shade;
+        ctx.beginPath();
+        points.forEach(([x, y, h]) => ctx.lineTo(x, y - h));
+        points.reverse().forEach(([x, y, h]) => ctx.lineTo(x, y + h));
+        ctx.fill();
       }
-      if (data.audio_url) setAudioUrl(`${backendUrl}${data.audio_url}`);
-      setStatusMsg('');
-    } catch {
-      setStatusMsg(lang === 'hi' ? 'YouTube लिंक के लिए ऊपर Server बटन में अपना Python सर्वर जोड़ें।' : 'Connect backend server first.');
-    } finally {
-      setIsRecording(false);
-    }
-  };
+      if (!still) frame = requestAnimationFrame(draw);
+    };
 
-  const handleCrossCheck = async (engine) => {
-    setIsChecking(true);
-    try {
-      const fullText = segments.map((s) => s.text).join('\n');
-      const res = await fetch(`${backendUrl}/api/cross-check`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ engine, text: fullText })
-      });
-      const data = await res.json();
-      alert(data.differences ? `अंतर वाले शब्द: ${data.differences.join(', ')}` : 'कोई बड़ा अंतर नहीं मिला!');
-    } catch {
-      alert(lang === 'hi' ? 'पहले ऊपर Server बटन में अपना Python बैकएंड लिंक जोड़ें।' : 'Connect backend server first.');
-    } finally {
-      setIsChecking(false);
-    }
-  };
+    const run = () => {
+      if (!alive) return;
+      cancelAnimationFrame(frame);
+      setup();
+      frame = requestAnimationFrame(draw);
+    };
+    loadSheet().then(() => document.fonts.load(`400 100px ${font}`, name)).then(run, run);
+    window.addEventListener('resize', run);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', run);
+    };
+  }, [color, accent, font]);
+  return <canvas ref={ref} className="block w-full" role="img" aria-label="खड़ी पाई" />;
+}
 
-  const getExportContent = () => {
-    const header = `${title}\n${speaker ? `Speaker: ${speaker} | ` : ''}${place ? `Place: ${place} | ` : ''}Date: ${date}\n${'-'.repeat(50)}\n\n`;
-    const body = segments.map((s) => (includeTimes ? `[${s.time}] ${s.text}` : s.text)).join('\n\n');
-    return header + body;
-  };
-
-  const handleCopyText = () => {
-    navigator.clipboard.writeText(getExportContent());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleDownloadTxt = () => {
-    const blob = new Blob([getExportContent()], { type: 'text/plain;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `Khadi-Pai_${date}.txt`;
-    a.click();
-  };
-
-  const togglePlay = () => {
-    if (audioRef.current) {
-      isPlaying ? audioRef.current.pause() : audioRef.current.play();
-    }
-    setIsPlaying(!isPlaying);
-  };
-
-  const cycleSpeed = () => {
-    const speeds = [1, 1.25, 1.5, 2];
-    const next = speeds[(speeds.indexOf(playbackSpeed) + 1) % speeds.length];
-    setPlaybackSpeed(next);
-    if (audioRef.current) audioRef.current.playbackRate = next;
-  };
-
-  const waveBars = Array.from({ length: 120 }, (_, i) =>
-    Math.max(14, Math.abs(Math.sin(i * 0.45) * 44 + Math.cos(i * 1.2) * 24))
-  );
-
-  const allWordsCount = segments.reduce((acc, seg) => acc + seg.text.trim().split(/\s+/).length, 0);
-  const activeGlobalWordIndex = (isPlaying || isRecording)
-    ? (isRecording
-        ? allWordsCount - 1
-        : Math.min(allWordsCount - 1, Math.floor((currentTime / (duration || 1)) * allWordsCount)))
-    : -1;
-
-  // CSS एनीमेशन: पेज रिफ़्रेश पर 'शिरोरेखा' की तरह वेव बाईं से दाईं ओर चलती हुई बनेगी
-  const waveAnimationStyle = (
-    <style>{`
-      @keyframes drawWave {
-        0% {
-          stroke-dashoffset: 1000;
-        }
-        100% {
-          stroke-dashoffset: 0;
-        }
-      }
-      .shirorekha-wave-draw {
-        stroke-dasharray: 1000;
-        stroke-dashoffset: 0;
-        animation: drawWave 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      }
-    `}</style>
-  );
-
-  // ================= 1. हूबहू 'शिरोरेखा' जैसा लॉगिन पेज =================
-  if (!isLoggedIn) {
-    return (
-      <div className={`min-h-screen transition-colors duration-300 flex flex-col justify-between py-6 sm:py-10 ${bgMain}`}>
-        {waveAnimationStyle}
-
-        {/* ऊपर दाईं तरफ़ केवल Dark और हिन्दी बटन */}
-        <div className="w-full px-6 sm:px-14 flex justify-end items-center gap-6 text-sm font-medium">
-          <button onClick={() => setDarkMode(!darkMode)} className="hover:opacity-70 transition">
-            {lang === 'hi' ? (darkMode ? 'लाइट' : 'डार्क') : (darkMode ? 'Light' : 'Dark')}
-          </button>
-          <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="hover:opacity-70 transition">
-            {lang === 'hi' ? 'English' : 'हिन्दी'}
-          </button>
-        </div>
-
-        {/* बीच में पूरा चौड़ा लोगो + रिफ़्रेश पर चलने वाली स्मूद वेव और नीचे साफ़ Username / Password */}
-        <div className="w-full my-auto">
-          <div className="pl-6 sm:pl-16 md:pl-24">
-            <KhadiPaiLogo large={true} dark={darkMode} />
-          </div>
-
-          <div className="px-6 sm:px-16 md:px-24 mt-8 sm:mt-10">
-            <form onSubmit={handleLogin} className="max-w-xs space-y-5">
-              <div>
-                <label className="block text-sm font-medium mb-1.5">
-                  {lang === 'hi' ? 'यूज़रनेम (Username)' : 'Username'}
-                </label>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded border text-base outline-none focus:ring-2 focus:ring-[#141A2E] ${bgInput}`}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1.5">
-                  {lang === 'hi' ? 'पासवर्ड (Password)' : 'Password'}
-                </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 rounded border text-base outline-none focus:ring-2 focus:ring-[#141A2E] ${bgInput}`}
-                  required
-                />
-              </div>
-
-              {loginError && <p className="text-red-600 text-sm font-medium">{loginError}</p>}
-
-              <button
-                type="submit"
-                className={`w-full py-2.5 rounded font-semibold text-base transition ${btnPrimary}`}
-              >
-                {lang === 'hi' ? 'साइन इन करें' : 'Sign in'}
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <div />
-      </div>
-    );
-  }
-
-  // ================= 2. हूबहू 'शिरोरेखा' जैसा मुख्य डैशबोर्ड =================
-  let runningWordCounter = 0;
+export default function LoginScreen({
+  darkMode, setDarkMode, lang, setLang,
+  username, setUsername, password, setPassword, loginError, onSubmit
+}) {
+  const hi = lang === 'hi';
+  const main = darkMode ? '#F4F4F2' : '#990014';
+  const accent = '#FC4A00';
+  const c = darkMode
+    ? { bg: '#111112', ink: '#F4F4F2', muted: '#A5A5A8', line: '#333336' }
+    : { bg: '#FFFFFF', ink: '#151515', muted: '#5F5F63', line: '#E4E4E2' };
+  const red = '#C4301C';
+  const field = 'mt-1.5 w-full rounded-2xl border bg-transparent px-4 py-4 text-xl outline-none focus:ring-2 focus:ring-current';
+  const pill = 'rounded-full border px-5 py-2 text-lg font-medium';
 
   return (
-    <div className={`min-h-screen pb-28 transition-colors duration-300 ${bgMain}`}>
-      {waveAnimationStyle}
+    <div className="kp min-h-screen pb-10" style={{ background: c.bg, color: c.ink }}>
+      <style>{`.kp { font-family: 'Figtree', 'Mukta', sans-serif; }`}</style>
 
-      <header className="no-print max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-        <KhadiPaiLogo large={false} dark={darkMode} />
-
-        <nav className="flex items-center gap-5 sm:gap-7 text-sm font-medium">
-          <button onClick={() => setShowTermsModal(true)} className="hover:underline">
-            {lang === 'hi' ? 'नाम और शब्द' : 'Names and terms'}
-          </button>
-          <button onClick={() => setShowSettingsModal(true)} className="hover:underline flex items-center gap-1">
-            <Settings className="w-4 h-4" /> {lang === 'hi' ? 'सर्वर' : 'Server'}
-          </button>
-          <button onClick={() => setDarkMode(!darkMode)} className="hover:underline">
-            {lang === 'hi' ? (darkMode ? 'लाइट' : 'डार्क') : (darkMode ? 'Light' : 'Dark')}
-          </button>
-          <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="hover:underline">
-            {lang === 'hi' ? 'English' : 'हिन्दी'}
-          </button>
-          <button
-            onClick={() => { setIsLoggedIn(false); localStorage.removeItem('kp_auth'); }}
-            className="hover:underline"
-          >
-            {lang === 'hi' ? 'साइन आउट' : 'Sign out'}
-          </button>
-        </nav>
-      </header>
-
-      {/* लाइव रिकॉर्डिंग और YouTube बार */}
-      <div className="no-print max-w-6xl mx-auto px-6 mb-6">
-        <div className={`p-3 rounded-lg border flex flex-wrap items-center gap-3 ${bgInput}`}>
-          {!isRecording ? (
-            <>
-              <button onClick={() => startCapture('tab')} className={`px-3.5 py-2 rounded text-xs sm:text-sm font-semibold flex items-center gap-2 transition ${btnPrimary}`}>
-                <Monitor className="w-4 h-4" />
-                {lang === 'hi' ? 'टैब ऑडियो (लाइव)' : 'Capture Tab Audio'}
-              </button>
-              <button onClick={() => startCapture('mic')} className={`px-3.5 py-2 rounded border text-xs sm:text-sm font-medium flex items-center gap-2 transition ${btnOutline}`}>
-                <Mic className="w-4 h-4" />
-                {lang === 'hi' ? 'माइक रिकॉर्ड' : 'Mic Record'}
-              </button>
-              <div className="flex-1 min-w-[220px] flex items-center gap-2">
-                <div className="relative flex-1">
-                  <LinkIcon className="w-4 h-4 absolute left-3 top-2.5 opacity-50" />
-                  <input
-                    type="text"
-                    value={youtubeUrl}
-                    onChange={(e) => setYoutubeUrl(e.target.value)}
-                    placeholder={lang === 'hi' ? 'YouTube लाइव या वीडियो लिंक यहाँ पेस्ट करें...' : 'Paste YouTube live/video URL...'}
-                    className={`w-full pl-9 pr-3 py-1.5 rounded border text-sm outline-none ${bgMain}`}
-                  />
-                </div>
-                <button onClick={startYoutubeTranscribe} className={`px-4 py-1.5 rounded text-xs sm:text-sm font-semibold transition ${btnPrimary}`}>
-                  {lang === 'hi' ? 'चलाएँ' : 'Transcribe'}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="w-full flex items-center justify-between px-2">
-              <div className="flex items-center gap-2.5 font-semibold text-sm">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping" />
-                <span>{statusMsg}</span>
-              </div>
-              <button onClick={stopCapture} className="px-4 py-1.5 rounded bg-red-600 text-white text-sm font-semibold">
-                {lang === 'hi' ? 'रोकें (Stop)' : 'Stop'}
-              </button>
-            </div>
-          )}
-        </div>
+      <div className="flex justify-end gap-2 px-5 sm:px-12 py-4 text-white" style={{ background: 'linear-gradient(90deg, #991009, #FA7B39)' }}>
+        <button className={pill} style={{ borderColor: '#FFFFFF' }} onClick={() => setDarkMode(!darkMode)}>
+          {darkMode ? (hi ? 'लाइट' : 'Light') : (hi ? 'डार्क' : 'Dark')}
+        </button>
+        <button className={pill} style={{ borderColor: '#FFFFFF' }} onClick={() => setLang(hi ? 'en' : 'hi')}>
+          {hi ? 'English' : 'हिन्दी'}
+        </button>
       </div>
 
-      {/* मुख्य ग्रिड */}
-      <main className="max-w-6xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8">
-          <textarea
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            rows={3}
-            className="w-full bg-transparent text-2xl sm:text-4xl font-bold leading-snug resize-none outline-none border-b border-current/25 pb-4"
-          />
+      <Hero color={main} accent={accent} font="'Yatra One', cursive" />
 
-          <div className="flex flex-wrap items-center gap-6 py-4 text-sm border-b border-current/15 mb-6">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">{lang === 'hi' ? 'वक्ता' : 'Speaker'}</span>
-              <input
-                type="text"
-                value={speaker}
-                onChange={(e) => setSpeaker(e.target.value)}
-                placeholder="Add name"
-                className="bg-transparent outline-none opacity-80 w-28"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">{lang === 'hi' ? 'स्थान' : 'Place'}</span>
-              <input
-                type="text"
-                value={place}
-                onChange={(e) => setPlace(e.target.value)}
-                placeholder="Add place"
-                className="bg-transparent outline-none opacity-80 w-28"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">{lang === 'hi' ? 'दिनांक' : 'Date'}</span>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="bg-transparent outline-none opacity-90"
-              />
-            </div>
-            <button
-              onClick={() => setIsEditingText(!isEditingText)}
-              className={`no-print ml-auto text-xs px-2.5 py-1 rounded border ${btnOutline}`}
-            >
-              {isEditingText ? (lang === 'hi' ? 'वेव मोड देखें' : 'Wave Mode') : (lang === 'hi' ? 'टेक्स्ट सुधारें' : 'Edit Text')}
-            </button>
-          </div>
-
-          <div className="space-y-6">
-            {segments.map((seg, index) => {
-              const words = seg.text.trim().split(/\s+/);
-              return (
-                <div key={seg.id} className="flex items-start gap-4">
-                  <span className="text-xs font-mono opacity-60 pt-2 select-none">{seg.time}</span>
-                  {isEditingText ? (
-                    <textarea
-                      value={seg.text}
-                      onChange={(e) => {
-                        const updated = [...segments];
-                        updated[index].text = e.target.value;
-                        setSegments(updated);
-                      }}
-                      rows={Math.max(4, Math.ceil(seg.text.length / 65))}
-                      className="w-full bg-transparent text-lg sm:text-xl leading-relaxed outline-none resize-none border rounded p-2 border-current/20"
-                    />
-                  ) : (
-                    <div className="w-full text-lg sm:text-xl leading-loose">
-                      {words.map((word, wIdx) => {
-                        const currentWordIdx = runningWordCounter++;
-                        const isActive = currentWordIdx === activeGlobalWordIndex;
-                        return (
-                          <span
-                            key={wIdx}
-                            onClick={() => {
-                              const targetSec = (currentWordIdx / (allWordsCount || 1)) * duration;
-                              setCurrentTime(targetSec);
-                              if (audioRef.current) audioRef.current.currentTime = targetSec;
-                            }}
-                            className={`relative inline-block mr-1.5 px-1 rounded cursor-pointer transition-all duration-150 ${
-                              isActive
-                                ? darkMode
-                                  ? 'bg-[#E8EAD6] text-[#141A2E] font-bold scale-105'
-                                  : 'bg-[#141A2E] text-[#E8EAD6] font-bold scale-105'
-                                : 'hover:bg-current/10'
-                            }`}
-                          >
-                            {isActive && (
-                              <svg
-                                viewBox="0 0 40 10"
-                                className="w-full h-2.5 absolute -top-3 left-0 animate-pulse"
-                                fill="none"
-                              >
-                                <path
-                                  d="M0 5 L6 5 L10 1 L15 9 L20 2 L25 8 L30 3 L34 5 L40 5"
-                                  stroke={darkMode ? '#E8EAD6' : '#141A2E'}
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                />
-                              </svg>
-                            )}
-                            {word}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <aside className="no-print lg:col-span-4 space-y-8">
-          <div className="space-y-3">
-            <h3 className="text-sm font-bold">Export</h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button onClick={() => window.print()} className={`py-2.5 rounded font-semibold text-sm transition ${btnPrimary}`}>
-                PDF
-              </button>
-              <button onClick={handleDownloadTxt} className={`py-2.5 rounded font-semibold text-sm transition ${btnPrimary}`}>
-                TXT
-              </button>
-            </div>
-            <button onClick={handleCopyText} className={`w-full py-2.5 rounded border font-medium text-sm flex items-center justify-center gap-2 transition ${btnOutline}`}>
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copied ? (lang === 'hi' ? 'कॉपी हो गया!' : 'Copied!') : 'Copy text'}
-            </button>
-            <label className="flex items-center gap-2 text-sm cursor-pointer pt-1 select-none">
-              <input
-                type="checkbox"
-                checked={includeTimes}
-                onChange={(e) => setIncludeTimes(e.target.checked)}
-                className="rounded"
-              />
-              <span>Include times</span>
-            </label>
-          </div>
-
-          <div className="space-y-3 pt-2 border-t border-current/15">
-            <h3 className="text-sm font-bold">Check the words</h3>
-            <p className="text-xs opacity-75 leading-relaxed">
-              A second engine listens to the same recording and marks every place where the two disagree.
-            </p>
-            <button onClick={() => handleCrossCheck('elevenlabs')} disabled={isChecking} className={`w-full py-2.5 px-3 rounded border text-sm font-medium transition ${btnOutline}`}>
-              Cross-check with ElevenLabs
-            </button>
-            <button onClick={() => handleCrossCheck('deepgram')} disabled={isChecking} className={`w-full py-2 px-3 rounded border text-xs font-medium transition ${btnOutline}`}>
-              Cross-check with Deepgram
-            </button>
-          </div>
-
-          <div className="space-y-2.5 pt-2 border-t border-current/15 text-sm">
-            <button
-              onClick={() => setSegments(segments.map((s) => ({ ...s, text: formatHindiText(s.text, customTerms) })))}
-              className="block underline hover:opacity-75 text-left"
-            >
-              Transcribe again with Sarvam
-            </button>
-            <button onClick={() => handleCrossCheck('elevenlabs')} className="block underline hover:opacity-75 text-left">
-              Transcribe again with ElevenLabs
-            </button>
-            <button
-              onClick={() => {
-                if (window.confirm(lang === 'hi' ? 'क्या आप यह ट्रांसक्रिप्ट मिटाना चाहते हैं?' : 'Delete this transcript?')) {
-                  setSegments([{ id: Date.now(), time: '00:00', text: '' }]);
-                }
-              }}
-              className="block underline hover:opacity-75 text-left pt-2 opacity-80"
-            >
-              Delete this transcript
-            </button>
-          </div>
-        </aside>
-      </main>
-
-      <footer className={`no-print fixed bottom-0 left-0 right-0 border-t px-4 sm:px-8 py-3 z-40 ${bgMain} border-current/20`}>
-        {audioUrl && (
-          <audio
-            ref={audioRef}
-            src={audioUrl}
-            onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
-            onLoadedMetadata={() => setDuration(audioRef.current?.duration || 33)}
-            onEnded={() => setIsPlaying(false)}
-          />
-        )}
-        <div className="max-w-6xl mx-auto flex items-center gap-4">
-          <button
-            onClick={togglePlay}
-            className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition ${btnPrimary}`}
-          >
-            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+      <form onSubmit={onSubmit} className="mt-8 ml-[6%] mr-[6%] max-w-lg space-y-5 text-xl">
+          <label className="block font-medium">
+            {hi ? 'यूज़रनेम' : 'Username'}
+            <input className={field} style={{ borderColor: c.line }} value={username} onChange={(e) => setUsername(e.target.value)} required />
+          </label>
+          <label className="block font-medium">
+            {hi ? 'पासवर्ड' : 'Password'}
+            <input type="password" className={field} style={{ borderColor: c.line }} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          </label>
+          {loginError && <p className="font-medium" style={{ color: red }}>{loginError}</p>}
+          <button type="submit" className="w-full rounded-full py-4 text-xl font-semibold" style={{ background: darkMode ? '#FC4A00' : '#990014', color: '#FFFFFF' }}>
+            {hi ? 'साइन इन करें' : 'Sign in'}
           </button>
+        </form>
 
-          <span className="text-xs font-mono opacity-80 w-10">{formatSeconds(currentTime)}</span>
-
-          <div
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const ratio = (e.clientX - rect.left) / rect.width;
-              const newTime = ratio * duration;
-              setCurrentTime(newTime);
-              if (audioRef.current) audioRef.current.currentTime = newTime;
-            }}
-            className="flex-1 h-10 flex items-center justify-between gap-[2px] cursor-pointer overflow-hidden"
-          >
-            {waveBars.map((height, i) => {
-              const progress = (currentTime / (duration || 1)) * waveBars.length;
-              const isPlayed = i <= progress;
-              return (
-                <div
-                  key={i}
-                  style={{ height: `${height}%` }}
-                  className={`w-[2px] rounded-full transition-colors ${
-                    isPlayed
-                      ? darkMode ? 'bg-[#E8EAD6]' : 'bg-[#141A2E]'
-                      : darkMode ? 'bg-white/20' : 'bg-[#141A2E]/25'
-                  }`}
-                />
-              );
-            })}
-          </div>
-
-          <span className="text-xs font-mono opacity-80 w-10 text-right">{formatSeconds(duration)}</span>
-
-          <button onClick={cycleSpeed} className="text-xs font-bold px-2 py-1 rounded hover:bg-current/10">
-            {playbackSpeed}×
-          </button>
-        </div>
-      </footer>
-
-      {showTermsModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className={`max-w-md w-full rounded-xl p-6 border shadow-xl ${bgMain}`}>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-lg">Names and terms (शब्द सुधार)</h3>
-              <button onClick={() => setShowTermsModal(false)}><X className="w-5 h-5" /></button>
-            </div>
-            <div className="flex gap-2 mb-4">
-              <input
-                type="text"
-                placeholder="गलत शब्द"
-                value={newWrong}
-                onChange={(e) => setNewWrong(e.target.value)}
-                className={`w-1/2 px-3 py-2 rounded border text-sm ${bgInput}`}
-              />
-              <input
-                type="text"
-                placeholder="सही हिंदी शब्द"
-                value={newRight}
-                onChange={(e) => setNewRight(e.target.value)}
-                className={`w-1/2 px-3 py-2 rounded border text-sm ${bgInput}`}
-              />
-              <button
-                onClick={() => {
-                  if (newWrong && newRight) {
-                    const updated = [...customTerms, { wrong: newWrong, right: newRight }];
-                    setCustomTerms(updated);
-                    localStorage.setItem('kp_terms', JSON.stringify(updated));
-                    setNewWrong('');
-                    setNewRight('');
-                  }
-                }}
-                className={`px-3 rounded ${btnPrimary}`}
-              >
-                <Plus className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="max-h-52 overflow-y-auto space-y-2">
-              {customTerms.map((t, idx) => (
-                <div key={idx} className={`flex justify-between items-center px-3 py-2 rounded border text-sm ${bgInput}`}>
-                  <span>{t.wrong} → <strong>{t.right}</strong></span>
-                  <button
-                    onClick={() => {
-                      const updated = customTerms.filter((_, i) => i !== idx);
-                      setCustomTerms(updated);
-                      localStorage.setItem('kp_terms', JSON.stringify(updated));
-                    }}
-                    className="text-red-500"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showSettingsModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className={`max-w-md w-full rounded-xl p-6 border shadow-xl ${bgMain}`}>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-lg">API Engine Server URL</h3>
-              <button onClick={() => setShowSettingsModal(false)}><X className="w-5 h-5" /></button>
-            </div>
-            <p className="text-xs opacity-75 mb-3">
-              अपने Render.com या लोकल Python सर्वर का लिंक डालें ताकि Sarvam, ElevenLabs और Deepgram APIs चलें।
-            </p>
-            <input
-              type="text"
-              value={backendUrl}
-              onChange={(e) => setBackendUrl(e.target.value)}
-              className={`w-full px-3 py-2 rounded border text-sm mb-4 ${bgInput}`}
-            />
-            <button
-              onClick={() => { localStorage.setItem('kp_backend', backendUrl); setShowSettingsModal(false); }}
-              className={`w-full py-2.5 rounded font-semibold text-sm ${btnPrimary}`}
-            >
-              Save Server URL
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
