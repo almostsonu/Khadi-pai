@@ -1,54 +1,70 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Play, Pause, Check, Copy, Trash2, Mic, Monitor,
-  Link as LinkIcon, X, Plus, Settings
+  Link as LinkIcon, X, Plus, Settings, Download, ShieldCheck, Radio
 } from 'lucide-react';
 
-// कस्टम Khadi-पाई वेवफ़ॉर्म लोगो
+// कस्टम Khadi-पाई वेवफ़ॉर्म लोगो (जनसंपर्क क्रिमसन + केसरिया + ElevenLabs मिनिमलिज़्म)
 const KhadiPaiLogo = ({ large = false, dark = false }) => {
-  const strokeColor = dark ? '#E8EAD6' : '#141A2E';
+  const textColor = dark ? '#F8F6F2' : '#7F1D1D';
+  const waveColor = dark ? '#FB923C' : '#C2410C';
   if (large) {
     return (
-      <div className="flex items-center select-none overflow-hidden py-4">
-        <span
-          className="text-5xl sm:text-8xl font-extrabold tracking-tight leading-none"
-          style={{ color: strokeColor }}
-        >
-          Khadi-पाई
+      <div className="flex flex-col items-start select-none py-4">
+        <div className="flex items-center">
+          <span
+            className="text-5xl sm:text-8xl font-extrabold tracking-tight leading-none"
+            style={{ color: textColor }}
+          >
+            Khadi-पाई
+          </span>
+          <svg
+            viewBox="0 0 320 90"
+            className="h-14 sm:h-24 w-40 sm:w-80 -ml-1 mt-1 flex-shrink-0"
+            fill="none"
+          >
+            <path
+              d="M0 24 L25 24 L33 12 L42 38 L52 16 L63 34 L75 14 L88 32 L102 18 L116 28 L132 14 L148 34 L166 18 L185 30 L205 16 L225 28 L248 20 L272 26 L320 24"
+              stroke={waveColor}
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+        <span className="text-xs sm:text-sm font-semibold tracking-wider uppercase mt-2 opacity-75">
+          जनसंपर्क लाइव स्पीच-टू-टेक्स्ट स्टूडियो
         </span>
-        <svg
-          viewBox="0 0 320 90"
-          className="h-14 sm:h-24 w-40 sm:w-80 -ml-2 mt-1 flex-shrink-0"
-          fill="none"
-        >
-          <path
-            d="M0 24 L25 24 L33 14 L42 36 L52 18 L63 32 L75 16 L88 30 L102 18 L116 28 L132 15 L148 32 L166 19 L185 29 L205 17 L225 28 L248 20 L272 26 L320 24"
-            stroke={strokeColor}
-            strokeWidth="4.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
       </div>
     );
   }
   return (
-    <div className="flex items-center select-none">
-      <span
-        className="text-xl sm:text-2xl font-extrabold tracking-tight"
-        style={{ color: strokeColor }}
-      >
-        Khadi-पाई
-      </span>
-      <svg viewBox="0 0 110 32" className="h-7 w-24 -ml-1" fill="none">
-        <path
-          d="M0 10 L12 10 L17 5 L22 17 L28 7 L34 15 L41 6 L48 14 L56 8 L65 13 L75 7 L86 12 L110 10"
-          stroke={strokeColor}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+    <div className="flex items-center gap-3 select-none">
+      <div className="w-9 h-9 rounded-full bg-[#7F1D1D] text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+        पाई
+      </div>
+      <div>
+        <div className="flex items-center">
+          <span
+            className="text-xl sm:text-2xl font-extrabold tracking-tight leading-none"
+            style={{ color: textColor }}
+          >
+            Khadi-पाई
+          </span>
+          <svg viewBox="0 0 110 32" className="h-7 w-24 -ml-0.5" fill="none">
+            <path
+              d="M0 10 L12 10 L17 4 L22 18 L28 6 L34 16 L41 5 L48 15 L56 8 L65 13 L75 7 L86 12 L110 10"
+              stroke={waveColor}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+        <p className="text-[10px] sm:text-xs font-medium opacity-70 -mt-0.5">
+          जनसंपर्क विभाग • लाइव स्पीच-टू-टेक्स्ट ट्रांसक्रिप्शन
+        </p>
+      </div>
     </div>
   );
 };
@@ -105,7 +121,7 @@ export default function App() {
     }
   ]);
 
-  // ऑडियो प्लेबैक और एक्टिव शब्द वेव स्टेट
+  // ऑडियो प्लेबैक और सक्रिय शब्द वेव स्टेट
   const [isRecording, setIsRecording] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
@@ -136,10 +152,17 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isPlaying, duration, playbackSpeed, audioUrl]);
 
-  const bgMain = darkMode ? 'bg-[#12151E] text-[#E8EAD6]' : 'bg-[#E5E7D6] text-[#141A2E]';
-  const bgCard = darkMode ? 'bg-[#1B202E] border-[#2E3548]' : 'bg-[#ECEEE0] border-[#C8CCB8]';
-  const btnPrimary = darkMode ? 'bg-[#E8EAD6] text-[#141A2E] hover:bg-white' : 'bg-[#161D31] text-white hover:bg-[#232D4B]';
-  const btnOutline = darkMode ? 'border-[#3E465E] text-[#E8EAD6] hover:bg-[#252B3D]' : 'border-[#8D9282] text-[#141A2E] hover:bg-[#DCDFC9]';
+  // ElevenLabs स्टूडियो + जनसंपर्क थीम क्लासेस
+  const bgMain = darkMode ? 'bg-[#0F1117] text-[#F8F6F2]' : 'bg-[#F8F6F2] text-[#111111]';
+  const bgSurface = darkMode ? 'bg-[#181B24] border-[#2A2F3D]' : 'bg-white border-[#E5E2DC]';
+  const btnBlackPill = darkMode
+    ? 'bg-[#F8F6F2] text-[#111111] hover:bg-white rounded-full shadow-sm'
+    : 'bg-[#111111] text-white hover:bg-[#292929] rounded-full shadow-sm';
+  const btnCrimsonPill = 'bg-[#8B1E1E] text-white hover:bg-[#7F1D1D] rounded-full shadow-sm';
+  const btnSaffronPill = 'bg-[#EA580C] text-white hover:bg-[#C2410C] rounded-full shadow-sm';
+  const btnOutlinePill = darkMode
+    ? 'border-[#32384A] text-[#F8F6F2] hover:bg-[#222634] rounded-full'
+    : 'border-[#D6D3CD] bg-white text-[#111111] hover:bg-[#F1EFEA] rounded-full';
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -205,7 +228,7 @@ export default function App() {
       };
 
       ws.onerror = () => {
-        setStatusMsg(lang === 'hi' ? 'सर्वर कनेक्ट नहीं है (ऊपर Server बटन में लिंक डालें)' : 'Server not connected');
+        setStatusMsg(lang === 'hi' ? 'सर्वर कनेक्ट नहीं है (ऊपर API Server बटन में लिंक डालें)' : 'Server not connected');
       };
 
       mediaRecorder.ondataavailable = (e) => {
@@ -252,7 +275,7 @@ export default function App() {
       if (data.audio_url) setAudioUrl(`${backendUrl}${data.audio_url}`);
       setStatusMsg('');
     } catch {
-      setStatusMsg(lang === 'hi' ? 'YouTube लिंक के लिए ऊपर Server बटन में अपना Python सर्वर जोड़ें।' : 'Connect backend server first.');
+      setStatusMsg(lang === 'hi' ? 'YouTube लिंक के लिए ऊपर API Server बटन में अपना Python सर्वर जोड़ें।' : 'Connect backend server first.');
     } finally {
       setIsRecording(false);
     }
@@ -270,7 +293,7 @@ export default function App() {
       const data = await res.json();
       alert(data.differences ? `अंतर वाले शब्द: ${data.differences.join(', ')}` : 'कोई बड़ा अंतर नहीं मिला!');
     } catch {
-      alert(lang === 'hi' ? 'पहले ऊपर Server बटन में अपना Python बैकएंड लिंक जोड़ें।' : 'Connect backend server first.');
+      alert(lang === 'hi' ? 'पहले ऊपर API Server बटन में अपना Python बैकएंड लिंक जोड़ें।' : 'Connect backend server first.');
     } finally {
       setIsChecking(false);
     }
@@ -311,7 +334,7 @@ export default function App() {
   };
 
   const waveBars = Array.from({ length: 120 }, (_, i) =>
-    Math.max(12, Math.abs(Math.sin(i * 0.45) * 42 + Math.cos(i * 1.2) * 24))
+    Math.max(14, Math.abs(Math.sin(i * 0.45) * 44 + Math.cos(i * 1.2) * 24))
   );
 
   // कुल शब्दों की गिनती ताकि सक्रिय शब्द पर वेव दिखाई जा सके
@@ -326,51 +349,58 @@ export default function App() {
   if (!isLoggedIn) {
     return (
       <div className={`min-h-screen transition-colors duration-300 flex flex-col justify-between p-6 sm:p-12 ${bgMain}`}>
-        <div className="flex justify-end gap-6 text-sm font-medium">
-          <button onClick={() => setDarkMode(!darkMode)} className="hover:opacity-75">
-            {darkMode ? 'Light' : 'Dark'}
-          </button>
-          <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="hover:opacity-75">
-            {lang === 'hi' ? 'English' : 'हिन्दी'}
-          </button>
+        {/* टॉप जनसंपर्क स्टाइल पट्टी */}
+        <div className="flex justify-between items-center">
+          <div className="h-1.5 w-24 rounded-full bg-gradient-to-r from-[#7F1D1D] to-[#EA580C]" />
+          <div className="flex items-center gap-3 text-xs sm:text-sm font-medium">
+            <button onClick={() => setDarkMode(!darkMode)} className={`px-4 py-1.5 border transition ${btnOutlinePill}`}>
+              {darkMode ? 'Light Mode' : 'Dark Mode'}
+            </button>
+            <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className={`px-4 py-1.5 border transition ${btnOutlinePill}`}>
+              {lang === 'hi' ? 'English' : 'हिन्दी'}
+            </button>
+          </div>
         </div>
 
         <div className="max-w-3xl w-full mx-auto my-auto">
           <KhadiPaiLogo large={true} dark={darkMode} />
 
-          <form onSubmit={handleLogin} className="max-w-sm mt-8 space-y-5">
+          <form onSubmit={handleLogin} className={`max-w-sm mt-8 p-7 rounded-2xl border shadow-sm space-y-5 ${bgSurface}`}>
             <div>
-              <label className="block text-sm font-medium mb-1.5">Username</label>
+              <label className="block text-xs font-bold uppercase tracking-wider opacity-70 mb-1.5">Username</label>
               <input
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className={`w-full px-3.5 py-2.5 rounded border text-base outline-none ${bgCard}`}
+                className={`w-full px-4 py-2.5 rounded-xl border text-base outline-none focus:ring-2 focus:ring-[#7F1D1D] ${bgMain}`}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5">Password</label>
+              <label className="block text-xs font-bold uppercase tracking-wider opacity-70 mb-1.5">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className={`w-full px-3.5 py-2.5 rounded border text-base outline-none ${bgCard}`}
+                className={`w-full px-4 py-2.5 rounded-xl border text-base outline-none focus:ring-2 focus:ring-[#7F1D1D] ${bgMain}`}
                 required
               />
             </div>
 
             {loginError && <p className="text-red-600 text-sm font-medium">{loginError}</p>}
 
-            <button type="submit" className={`w-full py-3 rounded font-semibold text-base transition ${btnPrimary}`}>
+            <button type="submit" className={`w-full py-3 font-semibold text-base transition ${btnBlackPill}`}>
               Sign in
             </button>
           </form>
         </div>
 
-        <div className="text-xs opacity-60">Khadi-पाई • जनसंपर्क लाइव ट्रांसक्रिप्शन पोर्टल</div>
+        <div className="text-xs opacity-60 flex justify-between items-center">
+          <span>Khadi-पाई • जनसंपर्क लाइव ट्रांसक्रिप्शन पोर्टल</span>
+          <span className="text-[#7F1D1D] font-semibold">MP Jansampark × ElevenLabs Inspired Studio</span>
+        </div>
       </div>
     );
   }
@@ -380,67 +410,71 @@ export default function App() {
 
   return (
     <div className={`min-h-screen pb-28 transition-colors duration-300 ${bgMain}`}>
-      <header className="no-print max-w-6xl mx-auto px-4 sm:px-8 pt-6 pb-4 flex flex-wrap items-center justify-between gap-4">
+      {/* टॉप पतली जनसंपर्क तिरंगा/सिंदूरी एक्सेंट लाइन */}
+      <div className="no-print h-1 w-full bg-gradient-to-r from-[#7F1D1D] via-[#EA580C] to-[#111111]" />
+
+      <header className="no-print max-w-6xl mx-auto px-4 sm:px-8 pt-5 pb-4 flex flex-wrap items-center justify-between gap-4">
         <KhadiPaiLogo large={false} dark={darkMode} />
 
-        <div className="flex items-center gap-5 sm:gap-7 text-sm font-medium">
-          <button onClick={() => setShowTermsModal(true)} className="hover:underline">
-            Names and terms
+        {/* ElevenLabs स्टाइल पिल नेविगेशन */}
+        <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-medium">
+          <button onClick={() => setShowTermsModal(true)} className={`px-3.5 py-1.5 border transition ${btnOutlinePill}`}>
+            Names & Terms
           </button>
-          <button onClick={() => setShowSettingsModal(true)} className="hover:underline flex items-center gap-1">
-            <Settings className="w-3.5 h-3.5" /> Server
+          <button onClick={() => setShowSettingsModal(true)} className={`px-3.5 py-1.5 border flex items-center gap-1.5 transition ${btnOutlinePill}`}>
+            <Settings className="w-3.5 h-3.5 text-[#EA580C]" /> API Server
           </button>
-          <button onClick={() => setDarkMode(!darkMode)} className="hover:underline">
-            {darkMode ? 'Light' : 'Dark'}
+          <button onClick={() => setDarkMode(!darkMode)} className={`px-3.5 py-1.5 border transition ${btnOutlinePill}`}>
+            {darkMode ? 'Light Mode' : 'Dark Mode'}
           </button>
-          <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="hover:underline">
-            {lang === 'hi' ? 'हिन्दी' : 'English'}
+          <button onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className={`px-3.5 py-1.5 border transition ${btnOutlinePill}`}>
+            {lang === 'hi' ? 'हिन्दी / EN' : 'EN / हिन्दी'}
           </button>
           <button
             onClick={() => { setIsLoggedIn(false); localStorage.removeItem('kp_auth'); }}
-            className="hover:underline opacity-80"
+            className={`px-3.5 py-1.5 border transition opacity-80 hover:opacity-100 ${btnOutlinePill}`}
           >
             Sign out
           </button>
         </div>
       </header>
 
-      {/* लाइव रिकॉर्डिंग और YouTube बार */}
+      {/* ElevenLabs स्टाइल फ्लोटिंग स्टूडियो एक्शन बार */}
       <div className="no-print max-w-6xl mx-auto px-4 sm:px-8 mb-6">
-        <div className={`p-3.5 rounded-lg border flex flex-wrap items-center gap-3 ${bgCard}`}>
+        <div className={`p-3 rounded-2xl border shadow-sm flex flex-wrap items-center gap-3 ${bgSurface}`}>
           {!isRecording ? (
             <>
-              <button onClick={() => startCapture('tab')} className={`px-3.5 py-2 rounded text-xs sm:text-sm font-semibold flex items-center gap-2 ${btnPrimary}`}>
-                <Monitor className="w-4 h-4" />
-                {lang === 'hi' ? 'टैब ऑडियो (YouTube/Live)' : 'Capture Tab Audio'}
+              <button onClick={() => startCapture('tab')} className={`px-4 py-2 text-xs sm:text-sm font-semibold flex items-center gap-2 transition ${btnCrimsonPill}`}>
+                <Radio className="w-4 h-4" />
+                {lang === 'hi' ? 'Capture Tab Audio' : 'Capture Tab Audio'}
               </button>
-              <button onClick={() => startCapture('mic')} className={`px-3.5 py-2 rounded border text-xs sm:text-sm font-medium flex items-center gap-2 ${btnOutline}`}>
-                <Mic className="w-4 h-4" />
-                {lang === 'hi' ? 'माइक रिकॉर्डिंग' : 'Mic Record'}
+              <button onClick={() => startCapture('mic')} className={`px-4 py-2 border text-xs sm:text-sm font-medium flex items-center gap-2 transition ${btnOutlinePill}`}>
+                <Mic className="w-4 h-4 text-[#7F1D1D]" />
+                {lang === 'hi' ? 'Mic Record' : 'Mic Record'}
               </button>
               <div className="flex-1 min-w-[220px] flex items-center gap-2">
                 <div className="relative flex-1">
-                  <LinkIcon className="w-4 h-4 absolute left-3 top-2.5 opacity-50" />
+                  <LinkIcon className="w-4 h-4 absolute left-3.5 top-2.5 opacity-45" />
                   <input
                     type="text"
                     value={youtubeUrl}
                     onChange={(e) => setYoutubeUrl(e.target.value)}
-                    placeholder={lang === 'hi' ? 'YouTube लाइव या वीडियो लिंक यहाँ पेस्ट करें...' : 'Paste YouTube URL...'}
-                    className={`w-full pl-9 pr-3 py-1.5 rounded border text-sm outline-none ${bgMain}`}
+                    placeholder={lang === 'hi' ? 'https://www.youtube.com/watch?v=... (लाइव या वीडियो लिंक पेस्ट करें)' : 'Paste YouTube live/video URL...'}
+                    className={`w-full pl-10 pr-4 py-2 rounded-full border text-sm outline-none focus:ring-2 focus:ring-[#EA580C] ${bgMain}`}
                   />
                 </div>
-                <button onClick={startYoutubeTranscribe} className={`px-3.5 py-1.5 rounded text-xs sm:text-sm font-semibold ${btnPrimary}`}>
-                  {lang === 'hi' ? 'चलाएँ' : 'Transcribe'}
+                <button onClick={startYoutubeTranscribe} className={`px-5 py-2 text-xs sm:text-sm font-semibold transition ${btnSaffronPill}`}>
+                  {lang === 'hi' ? 'Transcribe' : 'Transcribe'}
                 </button>
               </div>
             </>
           ) : (
-            <div className="w-full flex items-center justify-between">
-              <div className="flex items-center gap-2.5 font-medium text-sm">
-                <span className="w-3 h-3 rounded-full bg-red-600 animate-ping" />
+            <div className="w-full flex items-center justify-between px-2">
+              <div className="flex items-center gap-2.5 font-semibold text-sm text-[#8B1E1E]">
+                <span className="w-3 h-3 rounded-full bg-[#EA580C] animate-ping" />
                 <span>{statusMsg}</span>
               </div>
-              <button onClick={stopCapture} className="px-4 py-1.5 rounded bg-red-600 text-white text-sm font-semibold">
+              <button onClick={stopCapture} className="px-5 py-1.5 rounded-full bg-red-600 text-white text-sm font-semibold shadow">
                 {lang === 'hi' ? 'रोकें (Stop)' : 'Stop'}
               </button>
             </div>
@@ -449,60 +483,61 @@ export default function App() {
       </div>
 
       {/* मुख्य ग्रिड */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* बायाँ एडिटोरियल कार्ड */}
+        <div className={`lg:col-span-8 p-6 sm:p-8 rounded-2xl border shadow-sm ${bgSurface}`}>
           <textarea
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            rows={3}
-            className="w-full bg-transparent text-2xl sm:text-4xl font-bold leading-snug resize-none outline-none border-b border-current/30 pb-4"
+            rows={2}
+            className="w-full bg-transparent text-2xl sm:text-3xl font-extrabold leading-snug resize-none outline-none border-b border-current/15 pb-3"
           />
 
-          <div className="flex flex-wrap items-center gap-6 py-4 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">Speaker</span>
+          <div className="flex flex-wrap items-center gap-3 py-3.5 text-xs sm:text-sm border-b border-current/10">
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full border ${bgMain}`}>
+              <span className="font-bold text-[#7F1D1D]">Speaker:</span>
               <input
                 type="text"
                 value={speaker}
                 onChange={(e) => setSpeaker(e.target.value)}
-                placeholder="Add name"
-                className="bg-transparent outline-none opacity-80 w-28"
+                placeholder="माननीय सदस्य"
+                className="bg-transparent outline-none w-28"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">Place</span>
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full border ${bgMain}`}>
+              <span className="font-bold text-[#7F1D1D]">Place:</span>
               <input
                 type="text"
                 value={place}
                 onChange={(e) => setPlace(e.target.value)}
-                placeholder="Add place"
-                className="bg-transparent outline-none opacity-80 w-28"
+                placeholder="भोपाल / नई दिल्ली"
+                className="bg-transparent outline-none w-28"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">Date</span>
+            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full border ${bgMain}`}>
+              <span className="font-bold text-[#7F1D1D]">Date:</span>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="bg-transparent outline-none opacity-90"
+                className="bg-transparent outline-none"
               />
             </div>
             <button
               onClick={() => setIsEditingText(!isEditingText)}
-              className={`no-print ml-auto text-xs px-2.5 py-1 rounded border ${btnOutline}`}
+              className={`no-print ml-auto text-xs px-3.5 py-1.5 border font-semibold transition ${btnOutlinePill}`}
             >
               {isEditingText ? (lang === 'hi' ? 'वेव मोड देखें' : 'Wave Mode') : (lang === 'hi' ? 'टेक्स्ट सुधारें' : 'Edit Text')}
             </button>
           </div>
 
-          {/* ट्रांसक्रिप्ट सेगमेंट्स (शब्द पर चलती हुई वेव के साथ) */}
-          <div className="mt-4 space-y-6">
+          {/* ट्रांसक्रिप्ट सेगमेंट्स (शब्द पर चलती हुई केसरिया-सिंदूरी वेव के साथ) */}
+          <div className="mt-6 space-y-6">
             {segments.map((seg, index) => {
               const words = seg.text.trim().split(/\s+/);
               return (
                 <div key={seg.id} className="flex items-start gap-4">
-                  <span className="text-xs font-mono opacity-60 pt-2 select-none">{seg.time}</span>
+                  <span className="text-xs font-mono font-semibold opacity-50 pt-2 select-none">[{seg.time}]</span>
                   {isEditingText ? (
                     <textarea
                       value={seg.text}
@@ -512,7 +547,7 @@ export default function App() {
                         setSegments(updated);
                       }}
                       rows={Math.max(4, Math.ceil(seg.text.length / 65))}
-                      className="w-full bg-transparent text-lg sm:text-xl leading-relaxed outline-none resize-none border rounded p-2 border-current/20"
+                      className="w-full bg-transparent text-lg sm:text-xl leading-relaxed outline-none resize-none border rounded-xl p-3 border-current/20"
                     />
                   ) : (
                     <div className="w-full text-lg sm:text-xl leading-loose">
@@ -527,15 +562,13 @@ export default function App() {
                               setCurrentTime(targetSec);
                               if (audioRef.current) audioRef.current.currentTime = targetSec;
                             }}
-                            className={`relative inline-block mr-1.5 px-1 rounded cursor-pointer transition-all duration-150 ${
+                            className={`relative inline-block mr-1.5 px-1.5 rounded-md cursor-pointer transition-all duration-150 ${
                               isActive
-                                ? darkMode
-                                  ? 'bg-[#E8EAD6] text-[#141A2E] font-bold scale-105 shadow-sm'
-                                  : 'bg-[#141A2E] text-[#E8EAD6] font-bold scale-105 shadow-sm'
-                                : 'hover:bg-current/10'
+                                ? 'bg-[#FDBA74]/50 text-[#7F1D1D] dark:bg-[#EA580C]/30 dark:text-[#FDBA74] font-bold scale-105 shadow-sm'
+                                : 'hover:bg-current/5'
                             }`}
                           >
-                            {/* सक्रिय शब्द के ठीक ऊपर साउंड-वेव */}
+                            {/* सक्रिय शब्द के ठीक ऊपर केसरिया-सिंदूरी साउंड-वेव */}
                             {isActive && (
                               <svg
                                 viewBox="0 0 40 10"
@@ -544,8 +577,8 @@ export default function App() {
                               >
                                 <path
                                   d="M0 5 L6 5 L10 1 L15 9 L20 2 L25 8 L30 3 L34 5 L40 5"
-                                  stroke={darkMode ? '#E8EAD6' : '#141A2E'}
-                                  strokeWidth="2"
+                                  stroke="#EA580C"
+                                  strokeWidth="2.2"
                                   strokeLinecap="round"
                                 />
                               </svg>
@@ -562,54 +595,54 @@ export default function App() {
           </div>
         </div>
 
-        {/* दायाँ कंट्रोल पैनल */}
-        <aside className="no-print lg:col-span-4 space-y-8">
-          <div className="space-y-3">
-            <h3 className="text-sm font-bold">Export</h3>
+        {/* दायाँ कंट्रोल पैनल (ElevenLabs Jet Black Pill Cards) */}
+        <aside className="no-print lg:col-span-4 space-y-6">
+          <div className={`p-6 rounded-2xl border shadow-sm space-y-4 ${bgSurface}`}>
+            <h3 className="text-sm font-extrabold tracking-wide">निर्यात एवं जांच (Export & Tools)</h3>
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => window.print()} className={`py-2.5 rounded font-semibold text-sm transition ${btnPrimary}`}>
-                PDF
+              <button onClick={() => window.print()} className={`py-2.5 font-semibold text-sm flex items-center justify-center gap-1.5 transition ${btnBlackPill}`}>
+                <Download className="w-4 h-4" /> PDF
               </button>
-              <button onClick={handleDownloadTxt} className={`py-2.5 rounded font-semibold text-sm transition ${btnPrimary}`}>
-                TXT
+              <button onClick={handleDownloadTxt} className={`py-2.5 font-semibold text-sm flex items-center justify-center gap-1.5 transition ${btnBlackPill}`}>
+                <Download className="w-4 h-4" /> TXT
               </button>
             </div>
-            <button onClick={handleCopyText} className={`w-full py-2.5 rounded border font-medium text-sm flex items-center justify-center gap-2 transition ${btnOutline}`}>
-              {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4" />}
-              {copied ? (lang === 'hi' ? 'कॉपी हो गया!' : 'Copied!') : 'Copy text'}
+            <button onClick={handleCopyText} className={`w-full py-2.5 font-semibold text-sm flex items-center justify-center gap-2 transition ${btnBlackPill}`}>
+              {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
+              {copied ? (lang === 'hi' ? 'कॉपी हो गया!' : 'Copied!') : 'Copy Text'}
             </button>
-            <label className="flex items-center gap-2 text-sm cursor-pointer pt-1 select-none">
+            <label className="flex items-center gap-2 text-xs sm:text-sm cursor-pointer pt-1 select-none opacity-85">
               <input
                 type="checkbox"
                 checked={includeTimes}
                 onChange={(e) => setIncludeTimes(e.target.checked)}
-                className="w-4 h-4 accent-[#141A2E]"
+                className="w-4 h-4 accent-[#7F1D1D] rounded"
               />
-              <span>Include times</span>
+              <span>समय (Timestamp) शामिल करें</span>
             </label>
           </div>
 
-          <div className="space-y-3 pt-4 border-t border-current/20">
-            <h3 className="text-sm font-bold">Check the words</h3>
-            <p className="text-xs opacity-75 leading-relaxed">
-              A second engine listens to the same recording and marks every place where the two disagree.
+          <div className={`p-6 rounded-2xl border shadow-sm space-y-3.5 ${bgSurface}`}>
+            <h3 className="text-sm font-extrabold tracking-wide">क्रॉस-चेक (Cross-Check Engine)</h3>
+            <p className="text-xs opacity-70 leading-relaxed">
+              एक दूसरा इंजन उसी रिकॉर्डिंग को सुनता है और दोनों में अंतर वाले शब्दों को चिह्नित करता है।
             </p>
-            <button onClick={() => handleCrossCheck('elevenlabs')} disabled={isChecking} className={`w-full py-2.5 px-3 rounded border text-sm font-medium transition ${btnOutline}`}>
-              Cross-check with ElevenLabs
+            <button onClick={() => handleCrossCheck('elevenlabs')} disabled={isChecking} className={`w-full py-2.5 px-4 border text-sm font-semibold flex items-center justify-center gap-2 transition ${btnOutlinePill}`}>
+              <ShieldCheck className="w-4 h-4 text-[#7F1D1D]" /> Cross-check with ElevenLabs
             </button>
-            <button onClick={() => handleCrossCheck('deepgram')} disabled={isChecking} className={`w-full py-2 px-3 rounded border text-xs font-medium transition ${btnOutline}`}>
-              Cross-check with Deepgram
+            <button onClick={() => handleCrossCheck('deepgram')} disabled={isChecking} className={`w-full py-2.5 px-4 border text-sm font-semibold flex items-center justify-center gap-2 transition ${btnOutlinePill}`}>
+              <ShieldCheck className="w-4 h-4 text-[#EA580C]" /> Cross-check with Deepgram
             </button>
           </div>
 
-          <div className="space-y-2.5 pt-4 border-t border-current/20 text-sm">
+          <div className="px-2 space-y-2.5 text-xs sm:text-sm">
             <button
               onClick={() => setSegments(segments.map((s) => ({ ...s, text: formatHindiText(s.text, customTerms) })))}
-              className="block underline hover:opacity-75 text-left"
+              className="block font-medium underline hover:text-[#7F1D1D] text-left"
             >
               Transcribe again with Sarvam
             </button>
-            <button onClick={() => handleCrossCheck('elevenlabs')} className="block underline hover:opacity-75 text-left">
+            <button onClick={() => handleCrossCheck('elevenlabs')} className="block font-medium underline hover:text-[#7F1D1D] text-left">
               Transcribe again with ElevenLabs
             </button>
             <button
@@ -618,7 +651,7 @@ export default function App() {
                   setSegments([{ id: Date.now(), time: '00:00', text: '' }]);
                 }
               }}
-              className="block underline hover:opacity-75 text-left pt-2 opacity-80"
+              className="block underline text-red-700 hover:opacity-75 text-left pt-1"
             >
               Delete this transcript
             </button>
@@ -626,8 +659,8 @@ export default function App() {
         </aside>
       </main>
 
-      {/* नीचे फिक्स्ड ऑडियो वेवफ़ॉर्म प्लेयर */}
-      <footer className={`no-print fixed bottom-0 left-0 right-0 border-t px-4 sm:px-8 py-3 z-40 ${bgMain} border-current/20`}>
+      {/* नीचे फिक्स्ड ऑडियो वेवफ़ॉर्म प्लेयर (सिंदूरी और केसरिया वेव) */}
+      <footer className={`no-print fixed bottom-0 left-0 right-0 border-t px-4 sm:px-8 py-3 z-40 shadow-lg ${bgSurface}`}>
         {audioUrl && (
           <audio
             ref={audioRef}
@@ -640,12 +673,12 @@ export default function App() {
         <div className="max-w-6xl mx-auto flex items-center gap-4">
           <button
             onClick={togglePlay}
-            className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 shadow transition ${btnPrimary}`}
+            className={`w-11 h-11 flex items-center justify-center flex-shrink-0 transition ${btnCrimsonPill}`}
           >
             {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
           </button>
 
-          <span className="text-xs font-mono opacity-80 w-10">{formatSeconds(currentTime)}</span>
+          <span className="text-xs font-mono font-bold opacity-80 w-10">{formatSeconds(currentTime)}</span>
 
           <div
             onClick={(e) => {
@@ -664,17 +697,17 @@ export default function App() {
                 <div
                   key={i}
                   style={{ height: `${height}%` }}
-                  className={`w-[2px] rounded-full transition-colors ${
-                    isPlayed ? 'bg-current opacity-95' : 'bg-current opacity-25'
+                  className={`w-[2.5px] rounded-full transition-colors ${
+                    isPlayed ? 'bg-[#7F1D1D] dark:bg-[#EA580C]' : 'bg-[#EA580C]/35'
                   }`}
                 />
               );
             })}
           </div>
 
-          <span className="text-xs font-mono opacity-80 w-10 text-right">{formatSeconds(duration)}</span>
+          <span className="text-xs font-mono font-bold opacity-80 w-10 text-right">{formatSeconds(duration)}</span>
 
-          <button onClick={cycleSpeed} className="text-xs font-bold px-2 py-1 rounded hover:bg-black/10">
+          <button onClick={cycleSpeed} className={`text-xs font-bold px-3 py-1 border ${btnOutlinePill}`}>
             {playbackSpeed}×
           </button>
         </div>
@@ -683,9 +716,9 @@ export default function App() {
       {/* पॉप-अप 1: Names and terms */}
       {showTermsModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className={`max-w-md w-full rounded-xl p-6 border shadow-xl ${bgMain}`}>
+          <div className={`max-w-md w-full rounded-2xl p-6 border shadow-xl ${bgSurface}`}>
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-lg">Names and terms (शब्द सुधार)</h3>
+              <h3 className="font-bold text-lg text-[#7F1D1D]">Names and terms (शब्द सुधार)</h3>
               <button onClick={() => setShowTermsModal(false)}><X className="w-5 h-5" /></button>
             </div>
             <div className="flex gap-2 mb-4">
@@ -694,14 +727,14 @@ export default function App() {
                 placeholder="गलत शब्द"
                 value={newWrong}
                 onChange={(e) => setNewWrong(e.target.value)}
-                className={`w-1/2 px-3 py-2 rounded border text-sm ${bgCard}`}
+                className={`w-1/2 px-3.5 py-2 rounded-full border text-sm ${bgMain}`}
               />
               <input
                 type="text"
                 placeholder="सही हिंदी शब्द"
                 value={newRight}
                 onChange={(e) => setNewRight(e.target.value)}
-                className={`w-1/2 px-3 py-2 rounded border text-sm ${bgCard}`}
+                className={`w-1/2 px-3.5 py-2 rounded-full border text-sm ${bgMain}`}
               />
               <button
                 onClick={() => {
@@ -713,14 +746,14 @@ export default function App() {
                     setNewRight('');
                   }
                 }}
-                className={`px-3 rounded ${btnPrimary}`}
+                className={`px-3.5 ${btnCrimsonPill}`}
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
             <div className="max-h-52 overflow-y-auto space-y-2">
               {customTerms.map((t, idx) => (
-                <div key={idx} className={`flex justify-between items-center px-3 py-2 rounded border text-sm ${bgCard}`}>
+                <div key={idx} className={`flex justify-between items-center px-4 py-2 rounded-full border text-sm ${bgMain}`}>
                   <span>{t.wrong} → <strong>{t.right}</strong></span>
                   <button
                     onClick={() => {
@@ -728,7 +761,7 @@ export default function App() {
                       setCustomTerms(updated);
                       localStorage.setItem('kp_terms', JSON.stringify(updated));
                     }}
-                    className="text-red-500"
+                    className="text-red-600"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -742,9 +775,9 @@ export default function App() {
       {/* पॉप-अप 2: Server Settings */}
       {showSettingsModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className={`max-w-md w-full rounded-xl p-6 border shadow-xl ${bgMain}`}>
+          <div className={`max-w-md w-full rounded-2xl p-6 border shadow-xl ${bgSurface}`}>
             <div className="flex justify-between items-center mb-4">
-              <h3 className="font-bold text-lg">API Engine Server URL</h3>
+              <h3 className="font-bold text-lg text-[#7F1D1D]">API Engine Server URL</h3>
               <button onClick={() => setShowSettingsModal(false)}><X className="w-5 h-5" /></button>
             </div>
             <p className="text-xs opacity-75 mb-3">
@@ -754,11 +787,11 @@ export default function App() {
               type="text"
               value={backendUrl}
               onChange={(e) => setBackendUrl(e.target.value)}
-              className={`w-full px-3 py-2 rounded border text-sm mb-4 ${bgCard}`}
+              className={`w-full px-4 py-2.5 rounded-full border text-sm mb-4 ${bgMain}`}
             />
             <button
               onClick={() => { localStorage.setItem('kp_backend', backendUrl); setShowSettingsModal(false); }}
-              className={`w-full py-2.5 rounded font-semibold text-sm ${btnPrimary}`}
+              className={`w-full py-2.5 font-semibold text-sm ${btnBlackPill}`}
             >
               Save Server URL
             </button>
