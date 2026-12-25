@@ -18,6 +18,23 @@ const formatHindiText = (text, customDict = []) => {
   return formatted.replace(/\s+([,।?!])/g, '$1').replace(/\.(\s|$)/g, '।$1');
 };
 
+// YouTube URL से Video ID निकालना
+const extractYoutubeId = (url) => {
+  if (!url) return null;
+  const patterns = [
+    /(?:v=|\/)([0-9A-Za-z_-]{11}).*/,
+    /(?:youtu\.be\/)([0-9A-Za-z_-]{11})/,
+    /(?:embed\/)([0-9A-Za-z_-]{11})/,
+    /(?:live\/)([0-9A-Za-z_-]{11})/,
+    /(?:shorts\/)([0-9A-Za-z_-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  return null;
+};
+
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('Khadi-pai');
@@ -47,10 +64,10 @@ export default function App() {
   const [place, setPlace] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [activeYoutubeId, setActiveYoutubeId] = useState(null);
   const [includeTimes, setIncludeTimes] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // डमी टेक्स्ट हटा दिया गया है — साफ़ कैनवास से शुरुआत होगी
   const [segments, setSegments] = useState([]);
 
   const [isRecording, setIsRecording] = useState(false);
@@ -60,16 +77,12 @@ export default function App() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(33);
   const [audioUrl, setAudioUrl] = useState(null);
-  const [autoPlayLiveAudio, setAutoPlayLiveAudio] = useState(true);
 
   const audioRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const wsRef = useRef(null);
   const streamRef = useRef(null);
   const recordedChunksRef = useRef([]);
-  const abortControllerRef = useRef(null);
-  const audioQueueRef = useRef([]);
-  const isPlayingQueueRef = useRef(false);
 
   useEffect(() => {
     if (!isPlaying || audioUrl) return;
@@ -108,121 +121,50 @@ export default function App() {
     return `${mins}:${secs}`;
   };
 
-  // लाइव ऑडियो चंक्स को बिना रुके एक के बाद एक बजाना
-  const playNextInQueue = () => {
-    if (!autoPlayLiveAudio || isPlayingQueueRef.current || audioQueueRef.current.length === 0) return;
-    const nextUrl = audioQueueRef.current.shift();
-    isPlayingQueueRef.current = true;
-    setAudioUrl(nextUrl);
-    setTimeout(() => {
-      if (audioRef.current) {
-        audioRef.current.playbackRate = playbackSpeed;
-        audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {
-          isPlayingQueueRef.current = false;
-          playNextInQueue();
-        });
-      }
-    }, 50);
-  };
-
-  // सीधे YouTube लिंक से रियल-टाइम स्ट्रीमिंग
-  const startYoutubeTranscribe = async (overrideEngine) => {
+  // इनबिल्ट YouTube प्लेयर खोलना और लाइव ऑडियो कैप्चर जोड़ना (बिना कुकीज़ के)
+  const startYoutubeInbuilt = async (overrideEngine) => {
     const activeEngine = typeof overrideEngine === 'string' ? overrideEngine : selectedEngine;
-    if (!youtubeUrl.trim()) {
-      alert(lang === 'hi' ? 'कृपया पहले ऊपर YouTube लिंक पेस्ट करें!' : 'Please paste a YouTube URL first!');
+    const vid = extractYoutubeId(youtubeUrl.trim());
+    if (!vid) {
+      alert(lang === 'hi' ? 'कृपया सही YouTube लिंक पेस्ट करें!' : 'Please paste a valid YouTube URL!');
       return;
     }
 
     stopCapture();
-    setSegments([]);
-    setIsRecording(true);
-    setStatusMsg(lang === 'hi' ? `YouTube लाइव स्ट्रीम (${activeEngine.toUpperCase()}) जुड़ रहा है...` : `Connecting YouTube stream (${activeEngine})...`);
-
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    try {
-      const cleanBackend = backendUrl.replace(/\/+$/, '');
-      const res = await fetch(`${cleanBackend}/api/youtube-stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: youtubeUrl.trim(), engine: activeEngine, terms: customTerms }),
-        signal: controller.signal
-      });
-
-      if (!res.ok) {
-        throw new Error(`Server error: ${res.status}`);
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split('\n\n');
-        buffer = parts.pop() || '';
-
-        for (const part of parts) {
-          if (part.startsWith('data: ')) {
-            const payload = JSON.parse(part.slice(6));
-            if (payload.error) {
-              alert(payload.error);
-              setStatusMsg('');
-              setIsRecording(false);
-              return;
-            }
-            if (payload.title) {
-              setTitle(payload.title);
-            }
-            if (payload.status) {
-              setStatusMsg(lang === 'hi' ? `लाइव चल रहा है (${activeEngine.toUpperCase()})...` : payload.status);
-            }
-            if (payload.text) {
-              const cleaned = formatHindiText(payload.text, customTerms);
-              setSegments((prev) => [
-                ...prev,
-                { id: Date.now() + Math.random(), time: payload.time || formatSeconds(prev.length * 4), text: cleaned }
-              ]);
-              setDuration((prev) => Math.max(prev, (payload.chunk_index + 1) * 4));
-            }
-            if (payload.audio_chunk_url) {
-              audioQueueRef.current.push(`${cleanBackend}${payload.audio_chunk_url}`);
-              playNextInQueue();
-            }
-            if (payload.done) {
-              setIsRecording(false);
-              setStatusMsg('');
-            }
-          }
-        }
-      }
-    } catch (err) {
-      if (err.name !== 'AbortError') {
-        alert(lang === 'hi'
-          ? 'सर्वर से संपर्क नहीं हो पाया। कृपया ऊपर Server बटन में https://khadi-pai-backend.onrender.com जाँचें (पहली बार सर्वर जागने में 30 सेकंड लग सकते हैं)।'
-          : 'Could not connect to backend server.');
-      }
-    } finally {
-      setIsRecording(false);
-      setStatusMsg('');
+    setActiveYoutubeId(vid);
+    if (!title) {
+      setTitle(`YouTube Live Stream (${vid})`);
     }
+
+    // ब्राउज़र से इसी टैब की ऑडियो कैप्चर शुरू करना ताकि YouTube वीडियो की आवाज़ सीधे ट्रांसक्राइब हो
+    await startCapture('tab', activeEngine, true);
   };
 
-  // माइक या टैब से लाइव ऑडियो कैप्चर
-  const startCapture = async (mode, overrideEngine) => {
+  // टैब या माइक से लाइव ऑडियो कैप्चर
+  const startCapture = async (mode, overrideEngine, isYoutubeMode = false) => {
     const activeEngine = typeof overrideEngine === 'string' ? overrideEngine : selectedEngine;
     try {
-      setStatusMsg(lang === 'hi' ? 'ऑडियो जोड़ा जा रहा है...' : 'Connecting audio...');
+      setStatusMsg(
+        isYoutubeMode
+          ? (lang === 'hi' ? 'पॉप-अप में यही "Khadi-पाई" टैब चुनें और "Share tab audio" पर टिक करें...' : 'Select this tab & check "Share tab audio"...')
+          : (lang === 'hi' ? 'ऑडियो जोड़ा जा रहा है...' : 'Connecting audio...')
+      );
+
       const stream = mode === 'tab'
-        ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+        ? await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            },
+            preferCurrentTab: isYoutubeMode
+          })
         : await navigator.mediaDevices.getUserMedia({ audio: true });
 
       const audioTracks = stream.getAudioTracks();
       if (audioTracks.length === 0) {
-        alert(lang === 'hi' ? 'कृपया "Share tab audio" पर ज़रूर टिक करें!' : 'Please check "Share tab audio"!');
+        alert(lang === 'hi' ? 'कृपया पॉप-अप में नीचे "Also share tab audio" पर ज़रूर टिक करें!' : 'Please check "Also share tab audio"!');
         stream.getTracks().forEach((t) => t.stop());
         setStatusMsg('');
         return;
@@ -230,8 +172,6 @@ export default function App() {
 
       streamRef.current = stream;
       recordedChunksRef.current = [];
-      const mediaRecorder = new MediaRecorder(new MediaStream(audioTracks), { mimeType: 'audio/webm' });
-      mediaRecorderRef.current = mediaRecorder;
 
       const cleanBackend = backendUrl.replace(/\/+$/, '');
       const wsProtocol = cleanBackend.startsWith('https') ? 'wss' : 'ws';
@@ -239,63 +179,106 @@ export default function App() {
       const ws = new WebSocket(`${wsProtocol}://${cleanHost}/ws/transcribe?engine=${activeEngine}`);
       wsRef.current = ws;
 
+      // हर 3 सेकंड में स्वतंत्र ऑडियो क्लिप रिकॉर्ड करके भेजना ताकि हर टुकड़ा साफ़ ट्रांसक्राइब हो
+      const audioStream = new MediaStream(audioTracks);
+      let isActive = true;
+
+      const recordNextChunk = () => {
+        if (!isActive || !streamRef.current || ws.readyState !== WebSocket.OPEN) return;
+        const recorder = new MediaRecorder(audioStream, { mimeType: 'audio/webm' });
+        mediaRecorderRef.current = recorder;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            recordedChunksRef.current.push(e.data);
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(e.data);
+            }
+          }
+        };
+
+        recorder.onstop = () => {
+          if (isActive && ws.readyState === WebSocket.OPEN) {
+            recordNextChunk();
+          }
+        };
+
+        recorder.start();
+        setTimeout(() => {
+          if (recorder.state === 'recording') {
+            recorder.stop();
+          }
+        }, 3000);
+      };
+
       ws.onopen = () => {
         setIsRecording(true);
-        setStatusMsg(lang === 'hi' ? `लाइव सुन रहा है (${activeEngine.toUpperCase()})...` : `Listening live (${activeEngine})...`);
-        mediaRecorder.start(2500);
+        setStatusMsg(lang === 'hi' ? `लाइव चल रहा है (${activeEngine.toUpperCase()})...` : `Live transcribing (${activeEngine})...`);
+        recordNextChunk();
       };
 
       ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
         if (data.transcript) {
           const cleanText = formatHindiText(data.transcript, customTerms);
-          setSegments((prev) => [
-            ...prev,
-            { id: Date.now() + Math.random(), time: formatSeconds(prev.length * 3), text: cleanText }
-          ]);
+          if (cleanText && !cleanText.startsWith('[Error')) {
+            setSegments((prev) => [
+              ...prev,
+              { id: Date.now() + Math.random(), time: formatSeconds(prev.length * 3), text: cleanText }
+            ]);
+            setDuration((prev) => Math.max(prev, (segments.length + 1) * 3));
+          } else if (cleanText) {
+            setStatusMsg(cleanText);
+          }
         }
       };
 
       ws.onerror = () => {
-        setStatusMsg(lang === 'hi' ? 'सर्वर कनेक्ट नहीं है (ऊपर Server बटन जाँचें)' : 'Server not connected');
+        setStatusMsg(lang === 'hi' ? 'सर्वर से संपर्क नहीं हो पाया (ऊपर Server बटन जाँचें)' : 'Server connection error');
       };
 
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          recordedChunksRef.current.push(e.data);
-          if (ws.readyState === WebSocket.OPEN) ws.send(e.data);
-        }
+      ws.onclose = () => {
+        isActive = false;
       };
 
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(recordedChunksRef.current, { type: 'audio/webm' });
-        setAudioUrl(URL.createObjectURL(blob));
+      audioTracks[0].onended = () => {
+        isActive = false;
+        stopCapture();
       };
-
-      audioTracks[0].onended = () => stopCapture();
     } catch {
       setStatusMsg('');
     }
   };
 
   const stopCapture = () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try { mediaRecorderRef.current.stop(); } catch {}
     }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') mediaRecorderRef.current.stop();
-    if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
-    if (wsRef.current) wsRef.current.close();
-    audioQueueRef.current = [];
-    isPlayingQueueRef.current = false;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    if (recordedChunksRef.current.length > 0) {
+      const blob = new Blob(recordedChunksRef.current, { type: 'audio/webm' });
+      setAudioUrl(URL.createObjectURL(blob));
+    }
     setIsRecording(false);
     setStatusMsg('');
   };
 
   const handleEngineSwitchAndRun = (engineName) => {
     setSelectedEngine(engineName);
-    if (youtubeUrl.trim()) {
-      startYoutubeTranscribe(engineName);
+    if (isRecording) {
+      if (activeYoutubeId) {
+        startYoutubeInbuilt(engineName);
+      } else {
+        stopCapture();
+        startCapture('tab', engineName);
+      }
     } else {
       setSegments((prev) => prev.map((s) => ({ ...s, text: formatHindiText(s.text, customTerms) })));
     }
@@ -441,18 +424,10 @@ export default function App() {
                     className={`w-full pl-9 pr-3 py-1.5 rounded border text-sm outline-none ${bgMain}`}
                   />
                 </div>
-                <button onClick={() => startYoutubeTranscribe()} className={`px-4 py-1.5 rounded text-xs sm:text-sm font-semibold transition ${btnPrimary}`}>
+                <button onClick={() => startYoutubeInbuilt()} className={`px-4 py-1.5 rounded text-xs sm:text-sm font-semibold transition ${btnPrimary}`}>
                   {lang === 'hi' ? 'चलाएँ' : 'Transcribe'}
                 </button>
               </div>
-              <button
-                onClick={() => setAutoPlayLiveAudio(!autoPlayLiveAudio)}
-                title="लाइव ऑडियो आवाज़ चालू/बंद"
-                className={`px-2.5 py-1.5 rounded border text-xs flex items-center gap-1 ${autoPlayLiveAudio ? btnPrimary : btnOutline}`}
-              >
-                <Volume2 className="w-4 h-4" />
-                {autoPlayLiveAudio ? 'Audio ON' : 'Audio OFF'}
-              </button>
             </>
           ) : (
             <div className="w-full flex items-center justify-between px-2">
@@ -520,8 +495,8 @@ export default function App() {
           {segments.length === 0 ? (
             <div className="py-16 text-center opacity-50 text-base">
               {lang === 'hi'
-                ? 'ऊपर YouTube लिंक पेस्ट करके "चलाएँ" दबाएँ या माइक/टैब से लाइव बोलना शुरू करें — यहाँ रियल-टाइम में हिंदी टाइप होती दिखेगी।'
-                : 'Paste a YouTube URL above and click Transcribe, or start live audio capture to see real-time text here.'}
+                ? 'ऊपर YouTube लिंक पेस्ट करके "चलाएँ" दबाएँ — वीडियो यहीं चलेगा, आवाज़ भी सुनाई देगी और लाइव हिंदी टाइप होती जाएगी।'
+                : 'Paste a YouTube URL above and click Transcribe — the video will play right here with real-time Hindi text.'}
             </div>
           ) : (
             <div className="space-y-6">
@@ -589,8 +564,26 @@ export default function App() {
           )}
         </div>
 
-        <aside className="no-print lg:col-span-4 space-y-8">
-          {/* Export सेक्शन: PDF, WORD, TXT */}
+        <aside className="no-print lg:col-span-4 space-y-6">
+          {/* इनबिल्ट YouTube वीडियो प्लेयर (बिना कुकीज़ के लाइव चलने के लिए) */}
+          {activeYoutubeId && (
+            <div className={`rounded-lg overflow-hidden border shadow-sm ${bgInput}`}>
+              <div className="flex items-center justify-between px-3 py-1.5 text-xs font-semibold border-b border-current/10">
+                <span className="flex items-center gap-1.5"><Volume2 className="w-3.5 h-3.5" /> Live YouTube Player</span>
+                <button onClick={() => setActiveYoutubeId(null)} className="hover:opacity-70"><X className="w-3.5 h-3.5" /></button>
+              </div>
+              <div className="aspect-video w-full bg-black">
+                <iframe
+                  className="w-full h-full"
+                  src={`https://www.youtube.com/embed/${activeYoutubeId}?autoplay=1&rel=0`}
+                  title="YouTube Live Player"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          )}
+
           <div className="space-y-3">
             <h3 className="text-sm font-bold">Export</h3>
             <div className="grid grid-cols-3 gap-2">
@@ -619,7 +612,6 @@ export default function App() {
             </label>
           </div>
 
-          {/* इंजन चुनने के सीधे बटन */}
           <div className="space-y-2.5 pt-4 border-t border-current/15 text-sm">
             <h3 className="text-sm font-bold mb-2">Transcribe with Engine</h3>
             <button
@@ -652,6 +644,7 @@ export default function App() {
                 if (window.confirm(lang === 'hi' ? 'क्या आप यह ट्रांसक्रिप्ट मिटाना चाहते हैं?' : 'Delete this transcript?')) {
                   setSegments([]);
                   setTitle('');
+                  setActiveYoutubeId(null);
                 }
               }}
               className="block underline hover:opacity-75 text-left pt-3 opacity-80"
@@ -669,11 +662,7 @@ export default function App() {
             src={audioUrl}
             onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
             onLoadedMetadata={() => setDuration(audioRef.current?.duration || 33)}
-            onEnded={() => {
-              setIsPlaying(false);
-              isPlayingQueueRef.current = false;
-              playNextInQueue();
-            }}
+            onEnded={() => setIsPlaying(false)}
           />
         )}
         <div className="max-w-6xl mx-auto flex items-center gap-4">
