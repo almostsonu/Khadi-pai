@@ -203,7 +203,7 @@ export default function LoginScreen(props) {
           </label>
           <label>
             {hi ? 'पासवर्ड' : 'Password'}
-            <input type="password" className="kp-field" style={{ borderColor: c.line }} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input type="password" autoComplete="new-password" className="kp-field" style={{ borderColor: c.line }} value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           {loginError && <p style={{ color: red }}>{loginError}</p>}
           <button type="submit" className="kp-submit" style={{ background: darkMode ? '#FC4A00' : '#990014', color: '#FFFFFF' }}>

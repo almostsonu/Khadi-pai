@@ -5,57 +5,6 @@ import {
 } from 'lucide-react';
 import LoginScreen from './LoginScreen.jsx';
 
-// 'शिरोरेखा' जैसा हूबहू बड़ा और स्मूद वेवफ़ॉर्म लोगो (पेज रिफ़्रेश पर बाईं से दाईं ओर ड्रॉ होने वाला एनीमेशन)
-const KhadiPaiLogo = ({ large = false, dark = false }) => {
-  const strokeColor = dark ? '#E8EAD6' : '#141A2E';
-  if (large) {
-    return (
-      <div className="w-full flex items-center select-none overflow-hidden py-2">
-        <span
-          className="text-6xl sm:text-8xl md:text-[118px] font-extrabold tracking-tight leading-none flex-shrink-0"
-          style={{ color: strokeColor }}
-        >
-          Khadi-पाई
-        </span>
-        <svg
-          viewBox="0 0 900 120"
-          preserveAspectRatio="none"
-          className="h-16 sm:h-24 md:h-28 flex-1 -ml-1.5 mt-1"
-          fill="none"
-        >
-          <path
-            d="M0 30 L50 30 Q68 30 82 22 T114 34 T148 25 T184 33 T224 27 T268 32 T320 29 T390 31 L900 30"
-            stroke={strokeColor}
-            strokeWidth="7.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="shirorekha-wave-draw"
-          />
-        </svg>
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center select-none">
-      <span
-        className="text-xl sm:text-2xl font-extrabold tracking-tight leading-none"
-        style={{ color: strokeColor }}
-      >
-        Khadi-पाई
-      </span>
-      <svg viewBox="0 0 120 32" className="h-7 w-24 -ml-0.5" fill="none">
-        <path
-          d="M0 10 L14 10 Q20 10 25 6 T36 14 T48 7 T62 12 T80 9 L120 10"
-          stroke={strokeColor}
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
-  );
-};
-
 // हिंदी शब्द सुधार इंजन
 const formatHindiText = (text, customDict = []) => {
   if (!text) return '';
@@ -70,7 +19,7 @@ const formatHindiText = (text, customDict = []) => {
 };
 
 export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('kp_auth') === 'true');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('Khadi-pai');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
@@ -138,17 +87,17 @@ export default function App() {
   }, [isPlaying, duration, playbackSpeed, audioUrl]);
 
   // हूबहू 'शिरोरेखा' वाले रंग और UI स्टाइल्स
-  const bgMain = darkMode ? 'bg-[#12151E] text-[#E8EAD6]' : 'bg-[#E5E7D6] text-[#141A2E]';
-  const bgInput = darkMode ? 'bg-[#1B202E] border-[#323A4F] text-[#E8EAD6]' : 'bg-[#ECEEE0] border-[#BFC4B0] text-[#141A2E]';
-  const btnPrimary = darkMode ? 'bg-[#E8EAD6] text-[#141A2E] hover:bg-white' : 'bg-[#161D31] text-white hover:bg-[#232D4B]';
-  const btnOutline = darkMode ? 'border-[#3E465E] text-[#E8EAD6] hover:bg-[#252B3D]' : 'border-[#8D9282] text-[#141A2E] hover:bg-[#DCDFC9]';
+  const bgMain = darkMode ? 'bg-[#111112] text-[#F4F4F2]' : 'bg-white text-[#1C1C1C]';
+  const bgInput = darkMode ? 'bg-[#1B1B1D] border-[#333336] text-[#F4F4F2]' : 'bg-[#FFF8F5] border-[#F0DCD5] text-[#1C1C1C]';
+  const btnPrimary = darkMode ? 'bg-[#FC4A00] text-white hover:bg-[#FA7B39]' : 'bg-[#990014] text-white hover:bg-[#7A0010]';
+  const btnOutline = darkMode ? 'border-[#444448] text-[#F4F4F2] hover:bg-[#252528]' : 'border-[#990014]/40 text-[#990014] hover:bg-[#FFF1EA]';
 
   const handleLogin = (e) => {
     e.preventDefault();
     if (username.trim() === 'Khadi-pai' && password === 'Jansampark@2026') {
       setIsLoggedIn(true);
-      localStorage.setItem('kp_auth', 'true');
       setLoginError('');
+      setPassword('');
     } else {
       setLoginError(lang === 'hi' ? 'गलत यूज़रनेम या पासवर्ड!' : 'Invalid Username or Password!');
     }
@@ -351,11 +300,12 @@ export default function App() {
   let runningWordCounter = 0;
 
   return (
-    <div className={`min-h-screen pb-28 transition-colors duration-300 ${bgMain}`}>
+    <div className={`min-h-screen pb-28 transition-colors duration-300 ${bgMain}`} style={{ fontFamily: "'Figtree', 'Mukta', sans-serif" }}>
       {waveAnimationStyle}
 
-      <header className="no-print max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
-        <KhadiPaiLogo large={false} dark={darkMode} />
+      <header className="no-print bg-gradient-to-r from-[#991009] to-[#FA7B39] text-white mb-6">
+        <div className="max-w-6xl mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <span className="text-3xl" style={{ fontFamily: "'Yatra One', cursive" }}>जनसम्पर्क@2027</span>
 
         <nav className="flex items-center gap-5 sm:gap-7 text-sm font-medium">
           <button onClick={() => setShowTermsModal(true)} className="hover:underline">
@@ -371,12 +321,13 @@ export default function App() {
             {lang === 'hi' ? 'English' : 'हिन्दी'}
           </button>
           <button
-            onClick={() => { setIsLoggedIn(false); localStorage.removeItem('kp_auth'); }}
+            onClick={() => { setIsLoggedIn(false); }}
             className="hover:underline"
           >
             {lang === 'hi' ? 'साइन आउट' : 'Sign out'}
           </button>
         </nav>
+        </div>
       </header>
 
       {/* लाइव रिकॉर्डिंग और YouTube बार */}
@@ -429,7 +380,7 @@ export default function App() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             rows={3}
-            className="w-full bg-transparent text-2xl sm:text-4xl font-bold leading-snug resize-none outline-none border-b border-current/25 pb-4"
+            className={`w-full bg-transparent text-2xl sm:text-4xl font-bold leading-snug resize-none outline-none border-b border-current/25 pb-4 ${darkMode ? 'text-[#FA7B39]' : 'text-[#990014]'}`}
           />
 
           <div className="flex flex-wrap items-center gap-6 py-4 text-sm border-b border-current/15 mb-6">
@@ -503,8 +454,8 @@ export default function App() {
                             className={`relative inline-block mr-1.5 px-1 rounded cursor-pointer transition-all duration-150 ${
                               isActive
                                 ? darkMode
-                                  ? 'bg-[#E8EAD6] text-[#141A2E] font-bold scale-105'
-                                  : 'bg-[#141A2E] text-[#E8EAD6] font-bold scale-105'
+                                  ? 'bg-[#F4F4F2] text-[#990014] font-bold scale-105'
+                                  : 'bg-[#990014] text-[#F4F4F2] font-bold scale-105'
                                 : 'hover:bg-current/10'
                             }`}
                           >
@@ -516,7 +467,7 @@ export default function App() {
                               >
                                 <path
                                   d="M0 5 L6 5 L10 1 L15 9 L20 2 L25 8 L30 3 L34 5 L40 5"
-                                  stroke={darkMode ? '#E8EAD6' : '#141A2E'}
+                                  stroke={darkMode ? '#F4F4F2' : '#990014'}
                                   strokeWidth="2"
                                   strokeLinecap="round"
                                 />
@@ -636,8 +587,8 @@ export default function App() {
                   style={{ height: `${height}%` }}
                   className={`w-[2px] rounded-full transition-colors ${
                     isPlayed
-                      ? darkMode ? 'bg-[#E8EAD6]' : 'bg-[#141A2E]'
-                      : darkMode ? 'bg-white/20' : 'bg-[#141A2E]/25'
+                      ? darkMode ? 'bg-[#F4F4F2]' : 'bg-[#990014]'
+                      : darkMode ? 'bg-white/20' : 'bg-[#990014]/25'
                   }`}
                 />
               );
