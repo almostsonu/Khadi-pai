@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Mukta:wght@400;600&family=Yatra+One&display=swap";
 
@@ -19,27 +19,42 @@ function Hero({ color, accent, font }) {
     const canvas = ref.current;
     const ctx = canvas.getContext('2d');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const name = 'खड़ी पाई';
+    const name = 'जनसम्पर्क@2027';
     let frame, start, W, H, size, x0, x1, base, lineY, thick, alive = true;
     const clamp = (v) => Math.max(0, Math.min(1, v));
+    // माउस (या उँगली) आने पर लहर तेज़ होती है
+    let target = 0, hover = 0, phase = 0, last;
+    // लहर सिर्फ़ तब, जब माउस (या उँगली) नाम के ऊपर हो
+    const over = (e) => {
+      const box = canvas.getBoundingClientRect();
+      const x = e.clientX - box.left;
+      const y = e.clientY - box.top;
+      target = x >= x0 && x <= x1 && y >= lineY - size * 0.4 && y <= base + size * 0.25 ? 1 : 0;
+    };
+    const off = () => { target = 0; };
+    canvas.addEventListener('pointermove', over);
+    canvas.addEventListener('pointerdown', over);
+    canvas.addEventListener('pointerleave', off);
+    canvas.addEventListener('pointercancel', off);
 
     const setup = () => {
       const dpr = window.devicePixelRatio || 1;
       W = canvas.clientWidth;
       // फ़ॉन्ट कोई भी हो, नाम स्क्रीन की लगभग 62% चौड़ाई ले
       ctx.font = `400 100px ${font}`;
-      size = Math.min((W * 0.62 * 100) / ctx.measureText(name).width, 300);
+      size = Math.min((W * 0.62 * 100) / ctx.measureText(name).width, window.innerHeight * 0.22, 220);
       H = size * 1.55;
       canvas.style.height = `${H}px`;
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = `400 ${size}px ${font}`;
-      x0 = W * 0.06;
+      x0 = W * 0.1; // आगे की लहर के लिए जगह
       x1 = x0 + ctx.measureText(name).width;
       base = size * 1.15;
-      // 'पाई' के पिक्सेल से शिरोरेखा की जगह और मोटाई
-      ctx.fillText('पाई', x0, base);
+      // हिंदी अक्षरों के पिक्सेल से शिरोरेखा की जगह और मोटाई
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillText('पर', x0, base);
       const img = ctx.getImageData(0, 0, canvas.width, Math.floor(base * dpr));
       const rows = Array.from({ length: img.height }, (_, y) => {
         let n = 0;
@@ -57,6 +72,10 @@ function Hero({ color, accent, font }) {
     const draw = (now) => {
       start = start ?? now;
       const t = still ? 20 : (now - start) / 1000;
+      const dt = Math.min((now - (last ?? now)) / 1000, 0.05);
+      last = now;
+      hover += (target - hover) * Math.min(dt * 6, 1);
+      phase += dt * (7 + 11 * hover);
       ctx.clearRect(0, 0, W, H);
       ctx.fillStyle = color;
 
@@ -65,32 +84,46 @@ function Hero({ color, accent, font }) {
       ctx.globalAlpha = 1;
 
       const grown = W * clamp(t / 0.9);
-      ctx.fillRect(0, lineY - thick / 2, Math.min(grown, x1 - 3), thick);
+      // नाम के ऊपर सीधी लाइन
+      const end = Math.min(grown, x1 - 3);
+      if (end > x0) ctx.fillRect(x0, lineY - thick / 2, end - x0, thick);
 
-      const from = x1 - 4;
-      if (grown > from) {
-        const span = W - from;
-        const front = 1 - clamp((t - 0.9) / 1.2); // लहर दाएँ से अंदर आती है
-        const energy = t < 2.2 ? 1 : 0.12 + 0.88 * Math.exp(-(t - 2.2) * 0.8);
-        const points = [];
-        for (let x = from; x <= grown; x += 2) {
-          const p = (x - from) / span;
-          const enter = clamp((p - front) * 6);
-          const amp = size * 0.13 * energy * enter * (1 - p * 0.75) * clamp((x - from) / 30);
-          const wave = Math.sin(x * 0.07 + t * 7) * (0.7 + 0.3 * Math.sin(x * 0.019 - t * 3)) + 0.2 * Math.sin(x * 0.31 + t * 11);
-          const half = (thick * (1 - p) ** 4 + 1.2) / 2;
-          points.push([x, lineY + amp * wave, half]);
-        }
-        const shade = ctx.createLinearGradient(from, 0, W, 0);
-        shade.addColorStop(0, color);
-        shade.addColorStop(0.35, accent);
-        shade.addColorStop(1, accent);
-        ctx.fillStyle = shade;
-        ctx.beginPath();
-        points.forEach(([x, y, h]) => ctx.lineTo(x, y - h));
-        points.reverse().forEach(([x, y, h]) => ctx.lineTo(x, y + h));
-        ctx.fill();
-      }
+      // पहली बार खुलने पर एक बार, फिर सिर्फ़ माउस ले जाने पर
+      const intro = t < 2.2 ? 1 : Math.exp(-(t - 2.2) * 1.1);
+      const energy = Math.max(intro, hover);
+
+      const shade = ctx.createLinearGradient(x1, 0, W, 0);
+      shade.addColorStop(0, color);
+      shade.addColorStop(0.35, accent);
+      shade.addColorStop(1, accent);
+
+      // नाम के किनारे से बाहर की ओर लहर; जाते-जाते पतली
+      const side = (from, to, dir, style) => {
+        const span = Math.abs((dir > 0 ? W : 0) - from);
+        const length = (to - from) * dir;
+        if (length <= 0) return;
+        // तार की झनकार: एक मुख्य लकीर और दो हल्की परछाइयाँ
+        ctx.fillStyle = style;
+        [[0, 1], [1.3, 0.4], [2.6, 0.2]].forEach(([shift, alpha]) => {
+          const points = [];
+          for (let d = 0; d <= length; d += 2) {
+            const p = d / span;
+            const amp = size * 0.15 * energy * (1 - p * 0.8) * clamp(d / 20);
+            const wave = Math.sin(d * 0.11 + shift) * Math.sin(phase * 3.2 + shift * 2)
+              + 0.35 * Math.sin(d * 0.29 - phase * 2 + shift);
+            const half = shift ? 0.7 : (thick * (1 - p) ** 4 + 1) / 2;
+            points.push([from + d * dir, lineY + amp * wave, half]);
+          }
+          ctx.globalAlpha = shift ? alpha * energy : 1;
+          ctx.beginPath();
+          points.forEach(([x, y, h]) => ctx.lineTo(x, y - h));
+          points.reverse().forEach(([x, y, h]) => ctx.lineTo(x, y + h));
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      };
+      side(x0 + 2, Math.max(0, x0 - grown), -1, color);
+      side(x1 - 4, grown, 1, shade);
       if (!still) frame = requestAnimationFrame(draw);
     };
 
@@ -106,15 +139,28 @@ function Hero({ color, accent, font }) {
       alive = false;
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', run);
+      canvas.removeEventListener('pointermove', over);
+      canvas.removeEventListener('pointerdown', over);
+      canvas.removeEventListener('pointerleave', off);
+      canvas.removeEventListener('pointercancel', off);
     };
   }, [color, accent, font]);
-  return <canvas ref={ref} className="block w-full" role="img" aria-label="खड़ी पाई" />;
+  return <canvas ref={ref} className="block w-full" role="img" aria-label="जनसम्पर्क@2027" />;
 }
 
-export default function LoginScreen({
-  darkMode, setDarkMode, lang, setLang,
-  username, setUsername, password, setPassword, loginError, onSubmit
-}) {
+// App.jsx से props मिलें तो वही चलें, वरना फ़ाइल अपनी state रखे
+function useProp(value, setter, initial) {
+  const [own, setOwn] = useState(initial);
+  return setter ? [value, setter] : [own, setOwn];
+}
+
+export default function LoginScreen(props) {
+  const [darkMode, setDarkMode] = useProp(props.darkMode, props.setDarkMode, false);
+  const [lang, setLang] = useProp(props.lang, props.setLang, 'en');
+  const [username, setUsername] = useProp(props.username, props.setUsername, '');
+  const [password, setPassword] = useProp(props.password, props.setPassword, '');
+  const { loginError } = props;
+  const onSubmit = props.onSubmit || ((e) => e.preventDefault());
   const hi = lang === 'hi';
   const main = darkMode ? '#F4F4F2' : '#990014';
   const accent = '#FC4A00';
@@ -122,14 +168,14 @@ export default function LoginScreen({
     ? { bg: '#111112', ink: '#F4F4F2', muted: '#A5A5A8', line: '#333336' }
     : { bg: '#FFFFFF', ink: '#151515', muted: '#5F5F63', line: '#E4E4E2' };
   const red = '#C4301C';
-  const field = 'mt-1.5 w-full rounded-2xl border bg-transparent px-4 py-4 text-xl outline-none focus:ring-2 focus:ring-current';
-  const pill = 'rounded-full border px-5 py-2 text-lg font-medium';
+  const field = 'mt-1.5 w-full rounded-2xl border bg-transparent px-4 py-2.5 text-lg outline-none focus:ring-2 focus:ring-current';
+  const pill = 'rounded-full border px-4 py-1 text-base font-medium';
 
   return (
-    <div className="kp min-h-screen pb-10" style={{ background: c.bg, color: c.ink }}>
+    <div className="kp min-h-screen pb-4" style={{ background: c.bg, color: c.ink }}>
       <style>{`.kp { font-family: 'Figtree', 'Mukta', sans-serif; }`}</style>
 
-      <div className="flex justify-end gap-2 px-5 sm:px-12 py-4 text-white" style={{ background: 'linear-gradient(90deg, #991009, #FA7B39)' }}>
+      <div className="flex justify-end gap-2 px-5 sm:px-12 py-2 text-white" style={{ background: 'linear-gradient(90deg, #991009, #FA7B39)' }}>
         <button className={pill} style={{ borderColor: '#FFFFFF' }} onClick={() => setDarkMode(!darkMode)}>
           {darkMode ? (hi ? 'लाइट' : 'Light') : (hi ? 'डार्क' : 'Dark')}
         </button>
@@ -140,7 +186,7 @@ export default function LoginScreen({
 
       <Hero color={main} accent={accent} font="'Yatra One', cursive" />
 
-      <form onSubmit={onSubmit} className="mt-8 ml-[6%] mr-[6%] max-w-lg space-y-5 text-xl">
+      <form onSubmit={onSubmit} className="mt-2 ml-[10%] mr-[6%] max-w-sm space-y-3 text-base">
           <label className="block font-medium">
             {hi ? 'यूज़रनेम' : 'Username'}
             <input className={field} style={{ borderColor: c.line }} value={username} onChange={(e) => setUsername(e.target.value)} required />
@@ -150,7 +196,7 @@ export default function LoginScreen({
             <input type="password" className={field} style={{ borderColor: c.line }} value={password} onChange={(e) => setPassword(e.target.value)} required />
           </label>
           {loginError && <p className="font-medium" style={{ color: red }}>{loginError}</p>}
-          <button type="submit" className="w-full rounded-full py-4 text-xl font-semibold" style={{ background: darkMode ? '#FC4A00' : '#990014', color: '#FFFFFF' }}>
+          <button type="submit" className="w-full rounded-full py-3 text-lg font-semibold" style={{ background: darkMode ? '#FC4A00' : '#990014', color: '#FFFFFF' }}>
             {hi ? 'साइन इन करें' : 'Sign in'}
           </button>
         </form>
